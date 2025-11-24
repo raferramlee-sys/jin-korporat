@@ -1,0 +1,76 @@
+import { LayoutDashboard, CheckSquare, FolderKanban, BarChart3, Calendar, Settings, LogOut } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+interface SidebarProps {
+  activeTab: string;
+  onTabChange: (tab: string) => void;
+}
+
+const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
+  const menuItems = [
+    { id: "dashboard", icon: LayoutDashboard, label: "Dashboard" },
+    { id: "tasks", icon: CheckSquare, label: "Tasks" },
+    { id: "projects", icon: FolderKanban, label: "Projects" },
+    { id: "activity", icon: BarChart3, label: "Activity" },
+    { id: "calendar", icon: Calendar, label: "Calendar" },
+  ];
+
+  return (
+    <div className="w-20 glass border-r border-border/50 flex flex-col items-center py-6 gap-6 animate-slide-in">
+      {/* Logo */}
+      <div className="mb-4">
+        <div className="w-12 h-12 rounded-xl bg-gradient-primary flex items-center justify-center glow">
+          <span className="text-white font-bold text-xl">JK</span>
+        </div>
+      </div>
+
+      {/* Menu Items */}
+      <nav className="flex-1 flex flex-col gap-2">
+        {menuItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = activeTab === item.id;
+          
+          return (
+            <button
+              key={item.id}
+              onClick={() => onTabChange(item.id)}
+              className={cn(
+                "w-12 h-12 rounded-xl flex items-center justify-center transition-all duration-300",
+                "hover:scale-110 group relative",
+                isActive 
+                  ? "bg-gradient-primary text-white shadow-glow" 
+                  : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+              )}
+              title={item.label}
+            >
+              <Icon className="w-5 h-5" />
+              
+              {/* Tooltip */}
+              <span className="absolute left-full ml-4 px-3 py-1.5 bg-popover border border-border rounded-lg text-sm whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                {item.label}
+              </span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Bottom Actions */}
+      <div className="flex flex-col gap-2">
+        <button
+          className="w-12 h-12 rounded-xl flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-all duration-300 hover:scale-110"
+          title="Settings"
+        >
+          <Settings className="w-5 h-5" />
+        </button>
+        <button
+          className="w-12 h-12 rounded-xl flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all duration-300 hover:scale-110"
+          title="Log out"
+        >
+          <LogOut className="w-5 h-5" />
+        </button>
+      </div>
+    </div>
+  );
+};
+
+export default Sidebar;
