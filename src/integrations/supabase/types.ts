@@ -14,7 +14,155 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      routine_task_history: {
+        Row: {
+          completed_at: string | null
+          cycle_period: string
+          id: string
+          notes: string | null
+          progress: number | null
+          routine_task_id: string
+          was_completed: boolean | null
+        }
+        Insert: {
+          completed_at?: string | null
+          cycle_period: string
+          id?: string
+          notes?: string | null
+          progress?: number | null
+          routine_task_id: string
+          was_completed?: boolean | null
+        }
+        Update: {
+          completed_at?: string | null
+          cycle_period?: string
+          id?: string
+          notes?: string | null
+          progress?: number | null
+          routine_task_id?: string
+          was_completed?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "routine_task_history_routine_task_id_fkey"
+            columns: ["routine_task_id"]
+            isOneToOne: false
+            referencedRelation: "routine_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      routine_tasks: {
+        Row: {
+          assignees: Json | null
+          created_at: string | null
+          cycle_config: Json
+          cycle_type: Database["public"]["Enums"]["cycle_type"]
+          description: string | null
+          due_date: string
+          id: string
+          last_reset_date: string | null
+          next_reset_date: string
+          priority: Database["public"]["Enums"]["task_priority"] | null
+          status: Database["public"]["Enums"]["task_status"] | null
+          streak: number | null
+          tags: Json | null
+          title: string
+          total_completions: number | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          assignees?: Json | null
+          created_at?: string | null
+          cycle_config: Json
+          cycle_type: Database["public"]["Enums"]["cycle_type"]
+          description?: string | null
+          due_date: string
+          id?: string
+          last_reset_date?: string | null
+          next_reset_date: string
+          priority?: Database["public"]["Enums"]["task_priority"] | null
+          status?: Database["public"]["Enums"]["task_status"] | null
+          streak?: number | null
+          tags?: Json | null
+          title: string
+          total_completions?: number | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          assignees?: Json | null
+          created_at?: string | null
+          cycle_config?: Json
+          cycle_type?: Database["public"]["Enums"]["cycle_type"]
+          description?: string | null
+          due_date?: string
+          id?: string
+          last_reset_date?: string | null
+          next_reset_date?: string
+          priority?: Database["public"]["Enums"]["task_priority"] | null
+          status?: Database["public"]["Enums"]["task_status"] | null
+          streak?: number | null
+          tags?: Json | null
+          title?: string
+          total_completions?: number | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      tasks: {
+        Row: {
+          assignees: Json | null
+          attachments_count: number | null
+          comments_count: number | null
+          created_at: string | null
+          description: string | null
+          due_date: string | null
+          id: string
+          priority: Database["public"]["Enums"]["task_priority"] | null
+          progress: number | null
+          status: Database["public"]["Enums"]["task_status"] | null
+          tags: Json | null
+          title: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          assignees?: Json | null
+          attachments_count?: number | null
+          comments_count?: number | null
+          created_at?: string | null
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          priority?: Database["public"]["Enums"]["task_priority"] | null
+          progress?: number | null
+          status?: Database["public"]["Enums"]["task_status"] | null
+          tags?: Json | null
+          title: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          assignees?: Json | null
+          attachments_count?: number | null
+          comments_count?: number | null
+          created_at?: string | null
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          priority?: Database["public"]["Enums"]["task_priority"] | null
+          progress?: number | null
+          status?: Database["public"]["Enums"]["task_status"] | null
+          tags?: Json | null
+          title?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +171,9 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      cycle_type: "daily" | "weekly" | "monthly" | "yearly"
+      task_priority: "high" | "medium" | "low"
+      task_status: "todo" | "in_progress" | "done"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +300,10 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      cycle_type: ["daily", "weekly", "monthly", "yearly"],
+      task_priority: ["high", "medium", "low"],
+      task_status: ["todo", "in_progress", "done"],
+    },
   },
 } as const
