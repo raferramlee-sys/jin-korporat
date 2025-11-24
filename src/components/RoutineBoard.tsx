@@ -1,6 +1,8 @@
 import { Plus } from "lucide-react";
+import { useState } from "react";
 import RoutineTaskCard from "./RoutineTaskCard";
 import { Button } from "./ui/button";
+import { Tabs, TabsList, TabsTrigger } from "./ui/tabs";
 
 interface RoutineTask {
   id: string;
@@ -23,10 +25,19 @@ interface RoutineBoardProps {
   onAddTask: () => void;
 }
 
+type CycleFilter = "all" | "daily" | "weekly" | "monthly" | "quarterly" | "yearly";
+
 const RoutineBoard = ({ tasks, onTaskClick, onAddTask }: RoutineBoardProps) => {
-  const todoTasks = tasks.filter((t) => t.status === "todo");
-  const inProgressTasks = tasks.filter((t) => t.status === "in_progress");
-  const doneTasks = tasks.filter((t) => t.status === "done");
+  const [cycleFilter, setCycleFilter] = useState<CycleFilter>("all");
+
+  // Filter tasks by cycle type
+  const filteredTasks = cycleFilter === "all" 
+    ? tasks 
+    : tasks.filter((t) => t.cycle_type === cycleFilter);
+
+  const todoTasks = filteredTasks.filter((t) => t.status === "todo");
+  const inProgressTasks = filteredTasks.filter((t) => t.status === "in_progress");
+  const doneTasks = filteredTasks.filter((t) => t.status === "done");
 
   const Column = ({ title, count, color, tasks: columnTasks }: any) => {
     const colorClasses = {
@@ -71,7 +82,7 @@ const RoutineBoard = ({ tasks, onTaskClick, onAddTask }: RoutineBoardProps) => {
   };
 
   return (
-    <div className="flex-1 overflow-hidden">
+    <div className="flex-1 overflow-hidden flex flex-col">
       <div className="flex items-center justify-between px-6 py-4 border-b border-border/50">
         <h2 className="text-xl font-semibold">Routine Tasks</h2>
         <Button onClick={onAddTask} className="glow">
@@ -80,7 +91,32 @@ const RoutineBoard = ({ tasks, onTaskClick, onAddTask }: RoutineBoardProps) => {
         </Button>
       </div>
 
-      <div className="h-full overflow-x-auto overflow-y-hidden custom-scrollbar p-6">
+      <div className="px-6 py-3 border-b border-border/50">
+        <Tabs value={cycleFilter} onValueChange={(value) => setCycleFilter(value as CycleFilter)}>
+          <TabsList className="glass">
+            <TabsTrigger value="all" className="data-[state=active]:glow">
+              All
+            </TabsTrigger>
+            <TabsTrigger value="daily" className="data-[state=active]:glow">
+              Daily
+            </TabsTrigger>
+            <TabsTrigger value="weekly" className="data-[state=active]:glow">
+              Weekly
+            </TabsTrigger>
+            <TabsTrigger value="monthly" className="data-[state=active]:glow">
+              Monthly
+            </TabsTrigger>
+            <TabsTrigger value="quarterly" className="data-[state=active]:glow">
+              Quarterly
+            </TabsTrigger>
+            <TabsTrigger value="yearly" className="data-[state=active]:glow">
+              Yearly
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </div>
+
+      <div className="flex-1 overflow-x-auto overflow-y-hidden custom-scrollbar p-6">
         <div className="flex gap-6 h-full">
           <Column title="To Do" count={todoTasks.length} color="primary" tasks={todoTasks} />
           <Column title="In Progress" count={inProgressTasks.length} color="secondary" tasks={inProgressTasks} />
