@@ -1,11 +1,77 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Sidebar from "@/components/Sidebar";
 import TopBar from "@/components/TopBar";
 import KanbanColumn from "@/components/KanbanColumn";
 import RightSidebar from "@/components/RightSidebar";
+import TabSelector from "@/components/TabSelector";
+import RoutineBoard from "@/components/RoutineBoard";
+import RoutineTaskModal from "@/components/RoutineTaskModal";
+import TaskDetailsModal from "@/components/TaskDetailsModal";
+import Auth from "@/components/Auth";
+import { useRoutineTasks } from "@/hooks/useRoutineTasks";
+import { supabase } from "@/integrations/supabase/client";
 
 const Index = () => {
   const [activeTab, setActiveTab] = useState("dashboard");
+  const [mainTab, setMainTab] = useState("projects");
+  const [user, setUser] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [showRoutineModal, setShowRoutineModal] = useState(false);
+  const [showDetailsModal, setShowDetailsModal] = useState(false);
+  const [selectedTask, setSelectedTask] = useState<any>(null);
+  const { tasks: routineTasks, fetchTasks, updateTaskStatus, deleteTask } = useRoutineTasks();
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+      setLoading(false);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Auth />;
+  }
+
+  const handleTaskClick = (task: any) => {
+    setSelectedTask(task);
+    setShowDetailsModal(true);
+  };
+
+  const handleStatusChange = (status: string) => {
+    if (selectedTask) {
+      updateTaskStatus(selectedTask.id, status as "todo" | "in_progress" | "done");
+      setSelectedTask({ ...selectedTask, status });
+    }
+  };
+
+  const handleDelete = () => {
+    if (selectedTask) {
+      deleteTask(selectedTask.id);
+      setShowDetailsModal(false);
+      setSelectedTask(null);
+    }
+  };
+
+  const handleEdit = () => {
+    setShowDetailsModal(false);
+    setShowRoutineModal(true);
+  };
 
   const mockTasks = {
     todo: [
@@ -90,35 +156,72 @@ const Index = () => {
           subtitle="Management and planning in a simple and attractive style will bring you success"
         />
 
-        {/* Kanban Board */}
-        <div className="flex-1 overflow-hidden">
-          <div className="h-full overflow-x-auto overflow-y-hidden custom-scrollbar p-6">
-            <div className="flex gap-6 h-full">
-              <KanbanColumn
-                title="To do"
-                count={mockTasks.todo.length}
-                color="primary"
-                tasks={mockTasks.todo}
-              />
-              <KanbanColumn
-                title="In Progress"
-                count={mockTasks.inProgress.length}
-                color="secondary"
-                tasks={mockTasks.inProgress}
-              />
-              <KanbanColumn
-                title="Done"
-                count={mockTasks.done.length}
-                color="success"
-                tasks={mockTasks.done}
-              />
+        {/* Tab Selector */}
+        <TabSelector activeTab={mainTab} onTabChange={setMainTab} />
+
+        {/* Content Area */}
+        {mainTab === "projects" ? (
+          <div className="flex-1 overflow-hidden">
+            <div className="h-full overflow-x-auto overflow-y-hidden custom-scrollbar p-6">
+              <div className="flex gap-6 h-full">
+                <KanbanColumn
+                  title="To do"
+                  count={mockTasks.todo.length}
+                  color="primary"
+                  tasks={mockTasks.todo}
+                />
+                <KanbanColumn
+                  title="In Progress"
+                  count={mockTasks.inProgress.length}
+                  color="secondary"
+                  tasks={mockTasks.inProgress}
+                />
+                <KanbanColumn
+                  title="Done"
+                  count={mockTasks.done.length}
+                  color="success"
+                  tasks={mockTasks.done}
+                />
+              </div>
             </div>
           </div>
-        </div>
+        ) : (
+          <RoutineBoard
+            tasks={routineTasks}
+            onTaskClick={handleTaskClick}
+            onAddTask={() => {
+              setSelectedTask(null);
+              setShowRoutineModal(true);
+            }}
+          />
+        )}
       </div>
 
       {/* Right Sidebar */}
       <RightSidebar />
+
+      {/* Modals */}
+      <RoutineTaskModal
+        open={showRoutineModal}
+        onClose={() => {
+          setShowRoutineModal(false);
+          setSelectedTask(null);
+        }}
+        onSave={fetchTasks}
+        task={selectedTask}
+      />
+
+      <TaskDetailsModal
+        open={showDetailsModal}
+        onClose={() => {
+          setShowDetailsModal(false);
+          setSelectedTask(null);
+        }}
+        task={selectedTask}
+        onStatusChange={handleStatusChange}
+        onDelete={handleDelete}
+        onEdit={handleEdit}
+      />
     </div>
   );
 };

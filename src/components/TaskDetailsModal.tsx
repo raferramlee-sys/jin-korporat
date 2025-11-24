@@ -1,0 +1,163 @@
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "./ui/dialog";
+import { Button } from "./ui/button";
+import { Badge } from "./ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { Calendar, Users, Zap, TrendingUp, Trash2 } from "lucide-react";
+import { format } from "date-fns";
+
+interface TaskDetailsModalProps {
+  open: boolean;
+  onClose: () => void;
+  task: any;
+  onStatusChange: (status: string) => void;
+  onDelete: () => void;
+  onEdit: () => void;
+}
+
+const TaskDetailsModal = ({
+  open,
+  onClose,
+  task,
+  onStatusChange,
+  onDelete,
+  onEdit,
+}: TaskDetailsModalProps) => {
+  if (!task) return null;
+
+  const priorityColors = {
+    high: "text-red-400 bg-red-500/20",
+    medium: "text-yellow-400 bg-yellow-500/20",
+    low: "text-green-400 bg-green-500/20",
+  };
+
+  const cycleColors = {
+    daily: "bg-blue-500/20 text-blue-400",
+    weekly: "bg-purple-500/20 text-purple-400",
+    monthly: "bg-pink-500/20 text-pink-400",
+    yearly: "bg-orange-500/20 text-orange-400",
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="glass max-w-2xl">
+        <DialogHeader>
+          <DialogTitle className="text-2xl">{task.title}</DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-6">
+          {/* Priority and Cycle Type */}
+          <div className="flex items-center gap-2">
+            <Badge className={`${priorityColors[task.priority]} text-xs`}>
+              {task.priority}
+            </Badge>
+            <Badge className={`${cycleColors[task.cycle_type]} text-xs font-medium`}>
+              <Zap className="w-3 h-3 mr-1" />
+              {task.cycle_type.charAt(0).toUpperCase() + task.cycle_type.slice(1)}
+            </Badge>
+            {task.streak > 0 && (
+              <Badge className="bg-orange-500/20 text-orange-400 text-xs">
+                🔥 {task.streak} streak
+              </Badge>
+            )}
+          </div>
+
+          {/* Description */}
+          {task.description && (
+            <div>
+              <h4 className="text-sm font-semibold mb-2">Description</h4>
+              <p className="text-muted-foreground">{task.description}</p>
+            </div>
+          )}
+
+          {/* Dates */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 text-sm">
+              <Calendar className="w-4 h-4 text-muted-foreground" />
+              <span className="text-muted-foreground">
+                Due: {format(new Date(task.due_date), "MMM dd, yyyy hh:mm a")}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 text-sm">
+              <TrendingUp className="w-4 h-4 text-accent" />
+              <span className="text-accent">
+                Next reset: {format(new Date(task.next_reset_date), "MMM dd, yyyy hh:mm a")}
+              </span>
+            </div>
+          </div>
+
+          {/* Status Selector */}
+          <div>
+            <h4 className="text-sm font-semibold mb-2">Status</h4>
+            <Select value={task.status} onValueChange={onStatusChange}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todo">To Do</SelectItem>
+                <SelectItem value="in_progress">In Progress</SelectItem>
+                <SelectItem value="done">Done</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Tags */}
+          {task.tags && task.tags.length > 0 && (
+            <div>
+              <h4 className="text-sm font-semibold mb-2">Tags</h4>
+              <div className="flex flex-wrap gap-2">
+                {task.tags.map((tag: string, index: number) => (
+                  <span
+                    key={index}
+                    className="px-2 py-1 rounded-md text-xs bg-primary/20 text-primary"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Assignees */}
+          {task.assignees && task.assignees.length > 0 && (
+            <div>
+              <h4 className="text-sm font-semibold mb-2">Assignees</h4>
+              <div className="flex items-center gap-2">
+                <Users className="w-4 h-4 text-muted-foreground" />
+                <span className="text-sm text-muted-foreground">
+                  {task.assignees.join(", ")}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Stats */}
+          <div className="grid grid-cols-2 gap-4 pt-4 border-t border-border/30">
+            <div className="glass p-3 rounded-lg">
+              <div className="text-2xl font-bold text-primary">{task.total_completions || 0}</div>
+              <div className="text-xs text-muted-foreground">Total Completions</div>
+            </div>
+            <div className="glass p-3 rounded-lg">
+              <div className="text-2xl font-bold text-orange-400">{task.streak || 0}</div>
+              <div className="text-xs text-muted-foreground">Current Streak</div>
+            </div>
+          </div>
+        </div>
+
+        <DialogFooter className="flex justify-between">
+          <Button variant="destructive" onClick={onDelete}>
+            <Trash2 className="w-4 h-4 mr-2" />
+            Delete
+          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={onEdit}>
+              Edit
+            </Button>
+            <Button onClick={onClose}>Close</Button>
+          </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+export default TaskDetailsModal;

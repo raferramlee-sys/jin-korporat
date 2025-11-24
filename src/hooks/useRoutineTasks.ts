@@ -1,0 +1,125 @@
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+
+export const useRoutineTasks = () => {
+  const [tasks, setTasks] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { toast } = useToast();
+
+  const fetchTasks = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data, error } = await supabase
+        .from("routine_tasks")
+        .select("*")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      setTasks(data || []);
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const updateTaskStatus = async (taskId: string, status: "todo" | "in_progress" | "done") => {
+    try {
+      const { error } = await supabase
+        .from("routine_tasks")
+        .update({ status })
+        .eq("id", taskId);
+
+      if (error) throw error;
+
+      // If marked as done, record in history
+      if (status === "done") {
+        const task = tasks.find(t => t.id === taskId);
+        if (task) {
+          await supabase.from("routine_task_history").insert([{
+            routine_task_id: taskId,
+            cycle_period: `${task.cycle_type}-${new Date().toISOString().split('T')[0]}`,
+            was_completed: true,
+          }]);
+
+          // Update streak and total completions
+          await supabase
+            .from("routine_tasks")
+            .update({
+              streak: (task.streak || 0) + 1,
+              total_completions: (task.total_completions || 0) + 1,
+            })
+            .eq("id", taskId);
+        }
+      }
+
+      fetchTasks();
+      toast({
+        title: "Success",
+        description: "Task status updated",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const deleteTask = async (taskId: string) => {
+    try {
+      const { error } = await supabase
+        .from("routine_tasks")
+        .delete()
+        .eq("id", taskId);
+
+      if (error) throw error;
+      fetchTasks();
+      toast({
+        title: "Success",
+        description: "Task deleted",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  useEffect(() => {
+    fetchTasks();
+
+    // Subscribe to real-time updates
+    const channel = supabase
+      .channel("routine_tasks_changes")
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "routine_tasks",
+        },
+        () => {
+          fetchTasks();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  return { tasks, loading, fetchTasks, updateTaskStatus, deleteTask };
+};

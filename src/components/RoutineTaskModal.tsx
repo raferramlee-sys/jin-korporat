@@ -1,0 +1,381 @@
+import { useState, useEffect } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "./ui/dialog";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { Textarea } from "./ui/textarea";
+import { Label } from "./ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { addDays, addWeeks, addMonths, addYears, setHours, setMinutes, startOfDay } from "date-fns";
+
+interface RoutineTaskModalProps {
+  open: boolean;
+  onClose: () => void;
+  onSave: () => void;
+  task?: any;
+}
+
+const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps) => {
+  const { toast } = useToast();
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState({
+    title: "",
+    description: "",
+    priority: "medium" as "high" | "medium" | "low",
+    cycleType: "daily" as "daily" | "weekly" | "monthly" | "yearly",
+    resetTime: "08:00",
+    dueTime: "17:00",
+    resetDay: "1",
+    dueDay: "5",
+    resetDate: "1",
+    dueDate: "5",
+    resetMonth: "1",
+    resetMonthDate: "1",
+    dueMonth: "1",
+    dueMonthDate: "31",
+    tags: "",
+    assignees: "",
+  });
+
+  useEffect(() => {
+    if (task) {
+      const config = task.cycle_config || {};
+      setFormData({
+        title: task.title || "",
+        description: task.description || "",
+        priority: task.priority || "medium",
+        cycleType: task.cycle_type || "daily",
+        resetTime: config.reset_time || "08:00",
+        dueTime: config.due_time || "17:00",
+        resetDay: config.reset_day?.toString() || "1",
+        dueDay: config.due_day?.toString() || "5",
+        resetDate: config.reset_date?.toString() || "1",
+        dueDate: config.due_date?.toString() || "5",
+        resetMonth: config.reset_month?.toString() || "1",
+        resetMonthDate: config.reset_month_date?.toString() || "1",
+        dueMonth: config.due_month?.toString() || "1",
+        dueMonthDate: config.due_month_date?.toString() || "31",
+        tags: task.tags?.join(", ") || "",
+        assignees: task.assignees?.join(", ") || "",
+      });
+    }
+  }, [task]);
+
+  const calculateNextDates = () => {
+    const now = new Date();
+    let nextReset = startOfDay(now);
+    let dueDate = startOfDay(now);
+
+    switch (formData.cycleType) {
+      case "daily":
+        const [resetHour, resetMin] = formData.resetTime.split(":").map(Number);
+        const [dueHour, dueMin] = formData.dueTime.split(":").map(Number);
+        nextReset = setMinutes(setHours(nextReset, resetHour), resetMin);
+        dueDate = setMinutes(setHours(dueDate, dueHour), dueMin);
+        if (nextReset <= now) nextReset = addDays(nextReset, 1);
+        if (dueDate <= now) dueDate = addDays(dueDate, 1);
+        break;
+      case "weekly":
+        nextReset = addWeeks(nextReset, 1);
+        dueDate = addDays(nextReset, parseInt(formData.dueDay) - parseInt(formData.resetDay));
+        break;
+      case "monthly":
+        nextReset = addMonths(nextReset, 1);
+        nextReset = new Date(nextReset.getFullYear(), nextReset.getMonth(), parseInt(formData.resetDate));
+        dueDate = new Date(nextReset.getFullYear(), nextReset.getMonth(), parseInt(formData.dueDate));
+        break;
+      case "yearly":
+        nextReset = addYears(nextReset, 1);
+        nextReset = new Date(nextReset.getFullYear(), parseInt(formData.resetMonth) - 1, parseInt(formData.resetMonthDate));
+        dueDate = new Date(nextReset.getFullYear(), parseInt(formData.dueMonth) - 1, parseInt(formData.dueMonthDate));
+        break;
+    }
+
+    return { nextReset, dueDate };
+  };
+
+  const handleSave = async () => {
+    if (!formData.title.trim()) {
+      toast({
+        title: "Error",
+        description: "Please enter a task title",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      const { nextReset, dueDate } = calculateNextDates();
+
+      const cycleConfig: any = {};
+      if (formData.cycleType === "daily") {
+        cycleConfig.reset_time = formData.resetTime;
+        cycleConfig.due_time = formData.dueTime;
+      } else if (formData.cycleType === "weekly") {
+        cycleConfig.reset_day = parseInt(formData.resetDay);
+        cycleConfig.due_day = parseInt(formData.dueDay);
+      } else if (formData.cycleType === "monthly") {
+        cycleConfig.reset_date = parseInt(formData.resetDate);
+        cycleConfig.due_date = parseInt(formData.dueDate);
+      } else if (formData.cycleType === "yearly") {
+        cycleConfig.reset_month = parseInt(formData.resetMonth);
+        cycleConfig.reset_month_date = parseInt(formData.resetMonthDate);
+        cycleConfig.due_month = parseInt(formData.dueMonth);
+        cycleConfig.due_month_date = parseInt(formData.dueMonthDate);
+      }
+
+      const taskData = {
+        user_id: user.id,
+        title: formData.title,
+        description: formData.description,
+        priority: formData.priority,
+        cycle_type: formData.cycleType,
+        cycle_config: cycleConfig,
+        next_reset_date: nextReset.toISOString(),
+        due_date: dueDate.toISOString(),
+        tags: formData.tags ? formData.tags.split(",").map(t => t.trim()) : [],
+        assignees: formData.assignees ? formData.assignees.split(",").map(a => a.trim()) : [],
+      };
+
+      if (task) {
+        const { error } = await supabase
+          .from("routine_tasks")
+          .update(taskData)
+          .eq("id", task.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from("routine_tasks")
+          .insert([taskData]);
+        if (error) throw error;
+      }
+
+      toast({
+        title: "Success",
+        description: `Routine task ${task ? "updated" : "created"} successfully`,
+      });
+      onSave();
+      onClose();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="glass max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{task ? "Edit" : "Create"} Routine Task</DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          <div>
+            <Label>Title</Label>
+            <Input
+              value={formData.title}
+              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+              placeholder="Task title"
+            />
+          </div>
+
+          <div>
+            <Label>Description</Label>
+            <Textarea
+              value={formData.description}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              placeholder="Task description"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label>Priority</Label>
+              <Select value={formData.priority} onValueChange={(value: any) => setFormData({ ...formData, priority: value })}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="low">Low</SelectItem>
+                  <SelectItem value="medium">Medium</SelectItem>
+                  <SelectItem value="high">High</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label>Cycle Type</Label>
+              <Select value={formData.cycleType} onValueChange={(value: any) => setFormData({ ...formData, cycleType: value })}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="daily">Daily</SelectItem>
+                  <SelectItem value="weekly">Weekly</SelectItem>
+                  <SelectItem value="monthly">Monthly</SelectItem>
+                  <SelectItem value="yearly">Yearly</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {/* Cycle Configuration */}
+          {formData.cycleType === "daily" && (
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Reset Time</Label>
+                <Input
+                  type="time"
+                  value={formData.resetTime}
+                  onChange={(e) => setFormData({ ...formData, resetTime: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label>Due Time</Label>
+                <Input
+                  type="time"
+                  value={formData.dueTime}
+                  onChange={(e) => setFormData({ ...formData, dueTime: e.target.value })}
+                />
+              </div>
+            </div>
+          )}
+
+          {formData.cycleType === "weekly" && (
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Reset Day (1=Mon, 7=Sun)</Label>
+                <Input
+                  type="number"
+                  min="1"
+                  max="7"
+                  value={formData.resetDay}
+                  onChange={(e) => setFormData({ ...formData, resetDay: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label>Due Day (1=Mon, 7=Sun)</Label>
+                <Input
+                  type="number"
+                  min="1"
+                  max="7"
+                  value={formData.dueDay}
+                  onChange={(e) => setFormData({ ...formData, dueDay: e.target.value })}
+                />
+              </div>
+            </div>
+          )}
+
+          {formData.cycleType === "monthly" && (
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Reset Date</Label>
+                <Input
+                  type="number"
+                  min="1"
+                  max="31"
+                  value={formData.resetDate}
+                  onChange={(e) => setFormData({ ...formData, resetDate: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label>Due Date</Label>
+                <Input
+                  type="number"
+                  min="1"
+                  max="31"
+                  value={formData.dueDate}
+                  onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
+                />
+              </div>
+            </div>
+          )}
+
+          {formData.cycleType === "yearly" && (
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Reset Month & Date</Label>
+                <div className="flex gap-2">
+                  <Input
+                    type="number"
+                    min="1"
+                    max="12"
+                    value={formData.resetMonth}
+                    onChange={(e) => setFormData({ ...formData, resetMonth: e.target.value })}
+                    placeholder="Month"
+                  />
+                  <Input
+                    type="number"
+                    min="1"
+                    max="31"
+                    value={formData.resetMonthDate}
+                    onChange={(e) => setFormData({ ...formData, resetMonthDate: e.target.value })}
+                    placeholder="Date"
+                  />
+                </div>
+              </div>
+              <div>
+                <Label>Due Month & Date</Label>
+                <div className="flex gap-2">
+                  <Input
+                    type="number"
+                    min="1"
+                    max="12"
+                    value={formData.dueMonth}
+                    onChange={(e) => setFormData({ ...formData, dueMonth: e.target.value })}
+                    placeholder="Month"
+                  />
+                  <Input
+                    type="number"
+                    min="1"
+                    max="31"
+                    value={formData.dueMonthDate}
+                    onChange={(e) => setFormData({ ...formData, dueMonthDate: e.target.value })}
+                    placeholder="Date"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div>
+            <Label>Tags (comma separated)</Label>
+            <Input
+              value={formData.tags}
+              onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
+              placeholder="urgent, important"
+            />
+          </div>
+
+          <div>
+            <Label>Assignees (comma separated)</Label>
+            <Input
+              value={formData.assignees}
+              onChange={(e) => setFormData({ ...formData, assignees: e.target.value })}
+              placeholder="John, Sarah"
+            />
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button onClick={handleSave} disabled={loading}>
+            {loading ? "Saving..." : "Save"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+export default RoutineTaskModal;
