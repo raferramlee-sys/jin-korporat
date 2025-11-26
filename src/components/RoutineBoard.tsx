@@ -1,8 +1,12 @@
-import { Plus } from "lucide-react";
+import { Plus, Copy } from "lucide-react";
 import { useState } from "react";
 import RoutineTaskCard from "./RoutineTaskCard";
+import ReminderBanner from "./ReminderBanner";
 import { Button } from "./ui/button";
 import { Tabs, TabsList, TabsTrigger } from "./ui/tabs";
+import { useReminders } from "@/hooks/useReminders";
+import { useToast } from "@/hooks/use-toast";
+import { formatAllTasksForClipboard, copyToClipboard } from "@/utils/clipboardFormatter";
 
 interface RoutineTask {
   id: string;
@@ -29,6 +33,10 @@ type CycleFilter = "all" | "daily" | "weekly" | "monthly" | "quarterly" | "yearl
 
 const RoutineBoard = ({ tasks, onTaskClick, onAddTask }: RoutineBoardProps) => {
   const [cycleFilter, setCycleFilter] = useState<CycleFilter>("all");
+  const { toast } = useToast();
+  
+  const pageType = cycleFilter === "all" ? "daily" : cycleFilter as "daily" | "weekly" | "monthly" | "yearly";
+  const { reminders, createReminder, updateReminder, deleteReminder } = useReminders(pageType);
 
   // Filter tasks by cycle type
   const filteredTasks = cycleFilter === "all" 
@@ -38,6 +46,24 @@ const RoutineBoard = ({ tasks, onTaskClick, onAddTask }: RoutineBoardProps) => {
   const todoTasks = filteredTasks.filter((t) => t.status === "todo");
   const inProgressTasks = filteredTasks.filter((t) => t.status === "in_progress");
   const doneTasks = filteredTasks.filter((t) => t.status === "done");
+
+  const handleCopyAllTasks = async () => {
+    const pageTitle = `Routine Tasks - ${cycleFilter.charAt(0).toUpperCase() + cycleFilter.slice(1)}`;
+    const text = formatAllTasksForClipboard(filteredTasks, "routine", pageTitle);
+    const success = await copyToClipboard(text);
+    if (success) {
+      toast({
+        title: "Copied to clipboard",
+        description: "All tasks copied successfully.",
+      });
+    } else {
+      toast({
+        variant: "destructive",
+        title: "Copy failed",
+        description: "Failed to copy to clipboard.",
+      });
+    }
+  };
 
   const Column = ({ title, count, color, tasks: columnTasks }: any) => {
     const colorClasses = {
@@ -66,6 +92,7 @@ const RoutineBoard = ({ tasks, onTaskClick, onAddTask }: RoutineBoardProps) => {
               title={task.title}
               description={task.description}
               priority={task.priority}
+              status={task.status}
               cycleType={task.cycle_type}
               dueDate={task.due_date}
               nextResetDate={task.next_reset_date}
@@ -85,10 +112,16 @@ const RoutineBoard = ({ tasks, onTaskClick, onAddTask }: RoutineBoardProps) => {
     <div className="flex-1 overflow-hidden flex flex-col">
       <div className="flex items-center justify-between px-6 py-4 border-b border-border/50">
         <h2 className="text-xl font-semibold">Routine Tasks</h2>
-        <Button onClick={onAddTask} className="glow">
-          <Plus className="w-4 h-4 mr-2" />
-          New Routine Task
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={handleCopyAllTasks} variant="outline" size="sm">
+            <Copy className="w-4 h-4 mr-2" />
+            Copy All Tasks
+          </Button>
+          <Button onClick={onAddTask} className="glow">
+            <Plus className="w-4 h-4 mr-2" />
+            New Routine Task
+          </Button>
+        </div>
       </div>
 
       <div className="px-6 py-3 border-b border-border/50">
@@ -117,6 +150,12 @@ const RoutineBoard = ({ tasks, onTaskClick, onAddTask }: RoutineBoardProps) => {
       </div>
 
       <div className="flex-1 overflow-x-auto overflow-y-hidden custom-scrollbar p-6">
+        <ReminderBanner
+          reminders={reminders}
+          onCreate={createReminder}
+          onUpdate={updateReminder}
+          onDelete={deleteReminder}
+        />
         <div className="flex gap-6 h-full">
           <Column title="To Do" count={todoTasks.length} color="primary" tasks={todoTasks} />
           <Column title="In Progress" count={inProgressTasks.length} color="secondary" tasks={inProgressTasks} />

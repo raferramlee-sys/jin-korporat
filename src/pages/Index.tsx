@@ -7,9 +7,17 @@ import TabSelector from "@/components/TabSelector";
 import RoutineBoard from "@/components/RoutineBoard";
 import RoutineTaskModal from "@/components/RoutineTaskModal";
 import TaskDetailsModal from "@/components/TaskDetailsModal";
+import ProjectTaskModal from "@/components/ProjectTaskModal";
+import ReminderBanner from "@/components/ReminderBanner";
 import Auth from "@/components/Auth";
 import { useRoutineTasks } from "@/hooks/useRoutineTasks";
+import { useTasks } from "@/hooks/useTasks";
+import { useReminders } from "@/hooks/useReminders";
 import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Copy } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { formatAllTasksForClipboard, copyToClipboard } from "@/utils/clipboardFormatter";
 
 const Index = () => {
   const [activeTab, setActiveTab] = useState("dashboard");
@@ -17,9 +25,15 @@ const Index = () => {
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [showRoutineModal, setShowRoutineModal] = useState(false);
+  const [showProjectModal, setShowProjectModal] = useState(false);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [selectedTask, setSelectedTask] = useState<any>(null);
+  const [editingRoutineTask, setEditingRoutineTask] = useState<any>(null);
+  
+  const { toast } = useToast();
   const { tasks: routineTasks, fetchTasks, updateTaskStatus, deleteTask } = useRoutineTasks();
+  const { tasks: projectTasks, createTask, updateTask, deleteTask: deleteProjectTask, duplicateTask } = useTasks();
+  const { reminders, createReminder, updateReminder, deleteReminder } = useReminders("projects");
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -53,16 +67,24 @@ const Index = () => {
     setShowDetailsModal(true);
   };
 
-  const handleStatusChange = (status: string) => {
+  const handleRoutineStatusChange = (status: string) => {
     if (selectedTask) {
       updateTaskStatus(selectedTask.id, status as "todo" | "in_progress" | "done");
       setSelectedTask({ ...selectedTask, status });
     }
   };
 
+  const handleProjectStatusChange = (taskId: string, status: string) => {
+    updateTask(taskId, { status });
+  };
+
   const handleDelete = () => {
     if (selectedTask) {
-      deleteTask(selectedTask.id);
+      if (selectedTask.cycle_type) {
+        deleteTask(selectedTask.id);
+      } else {
+        deleteProjectTask(selectedTask.id);
+      }
       setShowDetailsModal(false);
       setSelectedTask(null);
     }
@@ -70,78 +92,43 @@ const Index = () => {
 
   const handleEdit = () => {
     setShowDetailsModal(false);
-    setShowRoutineModal(true);
+    if (selectedTask.cycle_type) {
+      setEditingRoutineTask(selectedTask);
+      setShowRoutineModal(true);
+    } else {
+      setShowProjectModal(true);
+    }
   };
 
-  const mockTasks = {
-    todo: [
-      {
-        id: "1",
-        title: "Meeting with pela members",
-        description: "Meeting to review the new website design with updated features",
-        priority: "high" as const,
-        dueDate: "08:00 Am - 10:00 Am",
-        assignees: ["John", "Sarah", "Mike", "Emma"],
-        tags: ["Today"],
-        attachments: 8,
-        comments: 2,
-      },
-      {
-        id: "2",
-        title: "Design System",
-        description: "Create a responsive design system for landing pages and projects",
-        priority: "medium" as const,
-        dueDate: "08:00 Am - 08:00 Pm",
-        progress: 70,
-        assignees: ["Design team", "Marketing team"],
-        tags: ["Today"],
-      },
-    ],
-    inProgress: [
-      {
-        id: "3",
-        title: "API Integration",
-        description: "Integrate REST APIs with the frontend dashboard",
-        priority: "high" as const,
-        dueDate: "Due in 2 days",
-        progress: 45,
-        assignees: ["Alex", "Jordan"],
-        attachments: 3,
-        comments: 5,
-      },
-      {
-        id: "4",
-        title: "User Testing",
-        description: "Conduct user testing sessions for the new features",
-        priority: "medium" as const,
-        dueDate: "Tomorrow",
-        progress: 60,
-        assignees: ["Sarah", "Mike"],
-      },
-    ],
-    done: [
-      {
-        id: "5",
-        title: "Project Kickoff",
-        description: "Initial project planning and team alignment meeting",
-        priority: "low" as const,
-        dueDate: "Completed",
-        progress: 100,
-        assignees: ["Team Lead"],
-        comments: 8,
-      },
-      {
-        id: "6",
-        title: "Database Schema",
-        description: "Design and implement database schema for user management",
-        priority: "high" as const,
-        dueDate: "Completed",
-        progress: 100,
-        assignees: ["Backend team"],
-        attachments: 2,
-      },
-    ],
+  const handleSaveProject = (taskData: any) => {
+    if (taskData.id) {
+      updateTask(taskData.id, taskData);
+    } else {
+      createTask(taskData);
+    }
   };
+
+  const handleCopyAllProjects = async () => {
+    const text = formatAllTasksForClipboard(projectTasks, "project", "Project Management");
+    const success = await copyToClipboard(text);
+    if (success) {
+      toast({
+        title: "Copied to clipboard",
+        description: "All project tasks copied successfully.",
+      });
+    } else {
+      toast({
+        variant: "destructive",
+        title: "Copy failed",
+        description: "Failed to copy to clipboard.",
+      });
+    }
+  };
+
+  // Group project tasks by status
+  const todoTasks = projectTasks.filter((t) => t.status === "todo");
+  const inProgressTasks = projectTasks.filter((t) => t.status === "in_progress");
+  const doneTasks = projectTasks.filter((t) => t.status === "done");
 
   return (
     <div className="h-screen flex overflow-hidden">
@@ -161,26 +148,64 @@ const Index = () => {
 
         {/* Content Area */}
         {mainTab === "projects" ? (
-          <div className="flex-1 overflow-hidden">
-            <div className="h-full overflow-x-auto overflow-y-hidden custom-scrollbar p-6">
+          <div className="flex-1 overflow-hidden flex flex-col">
+            <div className="px-6 py-4 border-b border-border/50 flex justify-between items-center">
+              <h2 className="text-xl font-semibold">Project Management</h2>
+              <div className="flex gap-2">
+                <Button onClick={handleCopyAllProjects} variant="outline" size="sm">
+                  <Copy className="w-4 h-4 mr-2" />
+                  Copy All Tasks
+                </Button>
+                <Button onClick={() => {
+                  setSelectedTask(null);
+                  setShowProjectModal(true);
+                }} className="glow">
+                  New Task
+                </Button>
+              </div>
+            </div>
+            <div className="p-6">
+              <ReminderBanner
+                reminders={reminders}
+                onCreate={createReminder}
+                onUpdate={updateReminder}
+                onDelete={deleteReminder}
+              />
+            </div>
+            <div className="flex-1 overflow-x-auto overflow-y-hidden custom-scrollbar px-6 pb-6">
               <div className="flex gap-6 h-full">
                 <KanbanColumn
                   title="To do"
-                  count={mockTasks.todo.length}
+                  count={todoTasks.length}
                   color="primary"
-                  tasks={mockTasks.todo}
+                  tasks={todoTasks}
+                  onTaskClick={handleTaskClick}
+                  onAddTask={() => {
+                    setSelectedTask(null);
+                    setShowProjectModal(true);
+                  }}
                 />
                 <KanbanColumn
                   title="In Progress"
-                  count={mockTasks.inProgress.length}
+                  count={inProgressTasks.length}
                   color="secondary"
-                  tasks={mockTasks.inProgress}
+                  tasks={inProgressTasks}
+                  onTaskClick={handleTaskClick}
+                  onAddTask={() => {
+                    setSelectedTask(null);
+                    setShowProjectModal(true);
+                  }}
                 />
                 <KanbanColumn
                   title="Done"
-                  count={mockTasks.done.length}
+                  count={doneTasks.length}
                   color="success"
-                  tasks={mockTasks.done}
+                  tasks={doneTasks}
+                  onTaskClick={handleTaskClick}
+                  onAddTask={() => {
+                    setSelectedTask(null);
+                    setShowProjectModal(true);
+                  }}
                 />
               </div>
             </div>
@@ -191,6 +216,7 @@ const Index = () => {
             onTaskClick={handleTaskClick}
             onAddTask={() => {
               setSelectedTask(null);
+              setEditingRoutineTask(null);
               setShowRoutineModal(true);
             }}
           />
@@ -201,14 +227,25 @@ const Index = () => {
       <RightSidebar />
 
       {/* Modals */}
+      <ProjectTaskModal
+        open={showProjectModal}
+        onClose={() => {
+          setShowProjectModal(false);
+          setSelectedTask(null);
+        }}
+        onSave={handleSaveProject}
+        task={selectedTask}
+      />
+
       <RoutineTaskModal
         open={showRoutineModal}
         onClose={() => {
           setShowRoutineModal(false);
           setSelectedTask(null);
+          setEditingRoutineTask(null);
         }}
         onSave={fetchTasks}
-        task={selectedTask}
+        task={editingRoutineTask || selectedTask}
       />
 
       <TaskDetailsModal
@@ -218,7 +255,7 @@ const Index = () => {
           setSelectedTask(null);
         }}
         task={selectedTask}
-        onStatusChange={handleStatusChange}
+        onStatusChange={handleRoutineStatusChange}
         onDelete={handleDelete}
         onEdit={handleEdit}
       />

@@ -1,9 +1,13 @@
-import { Clock, Paperclip, MessageSquare, MoreVertical } from "lucide-react";
+import { Clock, Paperclip, MessageSquare, MoreVertical, Copy, PlayCircle, CheckCircle } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { formatTaskForClipboard, copyToClipboard } from "@/utils/clipboardFormatter";
 
 interface TaskCardProps {
+  id?: string;
   title: string;
   description?: string;
   priority?: "high" | "medium" | "low";
@@ -13,6 +17,9 @@ interface TaskCardProps {
   attachments?: number;
   comments?: number;
   tags?: string[];
+  status?: string;
+  onClick?: () => void;
+  onStatusChange?: (status: string) => void;
 }
 
 const TaskCard = ({
@@ -25,15 +32,95 @@ const TaskCard = ({
   attachments,
   comments,
   tags = [],
+  status = "todo",
+  onClick,
+  onStatusChange,
 }: TaskCardProps) => {
+  const { toast } = useToast();
+
   const priorityColors = {
     high: "bg-destructive/20 text-destructive border-destructive/30",
     medium: "bg-secondary/20 text-secondary border-secondary/30",
     low: "bg-muted text-muted-foreground border-border",
   };
 
+  const handleCopy = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const taskData = {
+      title,
+      description,
+      priority,
+      due_date: dueDate,
+      progress,
+      assignees,
+      attachments_count: attachments,
+      comments_count: comments,
+      tags,
+      status,
+    };
+    const text = formatTaskForClipboard(taskData, "project");
+    const success = await copyToClipboard(text);
+    if (success) {
+      toast({
+        title: "Copied to clipboard",
+        description: "Task details copied successfully.",
+      });
+    } else {
+      toast({
+        variant: "destructive",
+        title: "Copy failed",
+        description: "Failed to copy to clipboard.",
+      });
+    }
+  };
+
+  const handleStatusChange = (e: React.MouseEvent, newStatus: string) => {
+    e.stopPropagation();
+    if (onStatusChange) {
+      onStatusChange(newStatus);
+    }
+  };
+
   return (
-    <div className="glass rounded-xl p-4 hover:shadow-card-glow transition-all duration-300 cursor-pointer group animate-fade-in border-l-4 border-l-primary/50">
+    <div 
+      className="glass rounded-xl p-4 hover:shadow-card-glow transition-all duration-300 cursor-pointer group animate-fade-in border-l-4 border-l-primary/50"
+      onClick={onClick}
+    >
+      {/* Action Buttons */}
+      <div className="flex justify-end gap-1 mb-2">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+          onClick={handleCopy}
+          title="Copy task details"
+        >
+          <Copy className="w-3.5 h-3.5" />
+        </Button>
+        {status === "todo" && onStatusChange && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+            onClick={(e) => handleStatusChange(e, "in_progress")}
+            title="Start task"
+          >
+            <PlayCircle className="w-3.5 h-3.5" />
+          </Button>
+        )}
+        {status === "in_progress" && onStatusChange && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+            onClick={(e) => handleStatusChange(e, "done")}
+            title="Complete task"
+          >
+            <CheckCircle className="w-3.5 h-3.5" />
+          </Button>
+        )}
+      </div>
+
       {/* Header */}
       <div className="flex items-start justify-between mb-3">
         <div className="flex-1">

@@ -1,13 +1,17 @@
-import { Calendar, Users, Zap, TrendingUp } from "lucide-react";
+import { Calendar, Users, Zap, TrendingUp, Copy } from "lucide-react";
 import { Badge } from "./ui/badge";
 import { Progress } from "./ui/progress";
+import { Button } from "./ui/button";
 import { format } from "date-fns";
+import { useToast } from "@/hooks/use-toast";
+import { formatTaskForClipboard, copyToClipboard } from "@/utils/clipboardFormatter";
 
 interface RoutineTaskCardProps {
   id: string;
   title: string;
   description?: string;
   priority?: "high" | "medium" | "low";
+  status?: string;
   cycleType: "daily" | "weekly" | "monthly" | "yearly";
   dueDate: string;
   nextResetDate: string;
@@ -22,6 +26,7 @@ const RoutineTaskCard = ({
   title,
   description,
   priority = "medium",
+  status = "todo",
   cycleType,
   dueDate,
   nextResetDate,
@@ -31,6 +36,8 @@ const RoutineTaskCard = ({
   totalCompletions = 0,
   onClick,
 }: RoutineTaskCardProps) => {
+  const { toast } = useToast();
+
   const priorityColors = {
     high: "text-red-400 bg-red-500/20",
     medium: "text-yellow-400 bg-yellow-500/20",
@@ -44,11 +51,55 @@ const RoutineTaskCard = ({
     yearly: "bg-orange-500/20 text-orange-400",
   };
 
+  const handleCopy = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const taskData = {
+      title,
+      description,
+      priority,
+      status,
+      cycle_type: cycleType,
+      due_date: dueDate,
+      next_reset_date: nextResetDate,
+      assignees,
+      tags,
+      streak,
+      total_completions: totalCompletions,
+    };
+    const text = formatTaskForClipboard(taskData, "routine");
+    const success = await copyToClipboard(text);
+    if (success) {
+      toast({
+        title: "Copied to clipboard",
+        description: "Task details copied successfully.",
+      });
+    } else {
+      toast({
+        variant: "destructive",
+        title: "Copy failed",
+        description: "Failed to copy to clipboard.",
+      });
+    }
+  };
+
   return (
     <div
       onClick={onClick}
       className="glass card-glow p-4 rounded-xl hover:bg-card/80 transition-all cursor-pointer group animate-fade-in"
     >
+      {/* Action Buttons */}
+      <div className="flex justify-end mb-2">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+          onClick={handleCopy}
+          title="Copy task details"
+        >
+          <Copy className="w-3.5 h-3.5" />
+        </Button>
+      </div>
+
       {/* Header */}
       <div className="flex items-start justify-between mb-3">
         <h4 className="font-semibold text-foreground group-hover:text-primary transition-colors">

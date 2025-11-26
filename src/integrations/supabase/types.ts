@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      page_reminders: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          is_active: boolean
+          message: string
+          page_type: Database["public"]["Enums"]["page_type"]
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          is_active?: boolean
+          message: string
+          page_type: Database["public"]["Enums"]["page_type"]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          is_active?: boolean
+          message?: string
+          page_type?: Database["public"]["Enums"]["page_type"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string | null
@@ -221,6 +251,7 @@ export type Database = {
     Enums: {
       app_role: "admin" | "user"
       cycle_type: "daily" | "weekly" | "monthly" | "yearly"
+      page_type: "projects" | "daily" | "weekly" | "monthly" | "yearly"
       task_priority: "high" | "medium" | "low"
       task_status: "todo" | "in_progress" | "done"
     }
@@ -352,6 +383,7 @@ export const Constants = {
     Enums: {
       app_role: ["admin", "user"],
       cycle_type: ["daily", "weekly", "monthly", "yearly"],
+      page_type: ["projects", "daily", "weekly", "monthly", "yearly"],
       task_priority: ["high", "medium", "low"],
       task_status: ["todo", "in_progress", "done"],
     },

@@ -19,9 +19,11 @@ interface KanbanColumnProps {
   count: number;
   color?: string;
   tasks: Task[];
+  onTaskClick: (task: Task) => void;
+  onAddTask: () => void;
 }
 
-const KanbanColumn = ({ title, count, color = "primary", tasks }: KanbanColumnProps) => {
+const KanbanColumn = ({ title, count, color = "primary", tasks, onTaskClick, onAddTask }: KanbanColumnProps) => {
   const colorClasses = {
     primary: "bg-primary/20 text-primary",
     secondary: "bg-secondary/20 text-secondary",
@@ -39,7 +41,10 @@ const KanbanColumn = ({ title, count, color = "primary", tasks }: KanbanColumnPr
             {count}
           </span>
         </div>
-        <button className="w-6 h-6 rounded-lg hover:bg-muted flex items-center justify-center transition-colors">
+        <button 
+          className="w-6 h-6 rounded-lg hover:bg-muted flex items-center justify-center transition-colors"
+          onClick={onAddTask}
+        >
           <Plus className="w-4 h-4" />
         </button>
       </div>
@@ -47,7 +52,11 @@ const KanbanColumn = ({ title, count, color = "primary", tasks }: KanbanColumnPr
       {/* Tasks */}
       <div className="flex-1 space-y-3 overflow-y-auto custom-scrollbar pr-2">
         {tasks.map((task) => (
-          <TaskCard key={task.id} {...task} />
+          <TaskCard 
+            key={task.id} 
+            {...task} 
+            onClick={() => onTaskClick(task)}
+          />
         ))}
       </div>
     </div>
