@@ -124,7 +124,7 @@ const Index = () => {
         <TabSelector activeTab={mainTab} onTabChange={setMainTab} />
 
         {/* Content Area */}
-        <div className="flex-1 flex gap-6 overflow-hidden">
+        <div className="flex-1 flex gap-6 overflow-y-auto p-6">
           {mainTab === "projects" ? (
             <KanbanBoard
               tasks={projectTasks}
@@ -151,15 +151,32 @@ const Index = () => {
           )}
 
           {showRightSidebar && <RightSidebar />}
-          
-          <button
-            onClick={() => setShowRightSidebar(!showRightSidebar)}
-            className="fixed right-4 top-20 z-50 glass p-2 rounded-lg hover:bg-card/80 transition-colors"
-            title={showRightSidebar ? "Hide sidebar" : "Show sidebar"}
-          >
-            {showRightSidebar ? "→" : "←"}
-          </button>
         </div>
+
+        {/* Floating Action Buttons */}
+        <button
+          onClick={() => setShowRightSidebar(!showRightSidebar)}
+          className="fixed right-4 bottom-20 z-50 glass p-3 rounded-full hover:bg-card/80 transition-all shadow-glow"
+          title={showRightSidebar ? "Hide sidebar" : "Show sidebar"}
+        >
+          {showRightSidebar ? "→" : "←"}
+        </button>
+        
+        <button
+          onClick={() => {
+            setSelectedTask(null);
+            if (mainTab === "projects") {
+              setShowProjectModal(true);
+            } else {
+              setEditingRoutineTask(null);
+              setShowRoutineModal(true);
+            }
+          }}
+          className="fixed right-4 bottom-4 z-50 w-14 h-14 bg-gradient-primary rounded-full flex items-center justify-center hover:opacity-90 transition-all shadow-glow"
+          title="New Task"
+        >
+          <Plus className="w-6 h-6 text-primary-foreground" />
+        </button>
       </div>
 
       {/* Modals */}
