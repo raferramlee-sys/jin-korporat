@@ -51,6 +51,7 @@ serve(async (req) => {
             routine_task_id: task.id,
             cycle_period: `${task.cycle_type}-${task.last_reset_date?.split("T")[0] || "unknown"}`,
             was_completed: true,
+            progress: task.progress || 0,
           },
         ]);
       } else {
@@ -60,6 +61,7 @@ serve(async (req) => {
             routine_task_id: task.id,
             cycle_period: `${task.cycle_type}-${task.last_reset_date?.split("T")[0] || "unknown"}`,
             was_completed: false,
+            progress: task.progress || 0,
           },
         ]);
 
@@ -113,6 +115,7 @@ serve(async (req) => {
         .from("routine_tasks")
         .update({
           status: "todo",
+          progress: 0,
           last_reset_date: now,
           next_reset_date: nextReset.toISOString(),
           due_date: dueDate.toISOString(),
