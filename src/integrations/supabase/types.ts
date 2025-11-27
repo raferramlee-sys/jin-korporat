@@ -77,6 +77,39 @@ export type Database = {
         }
         Relationships: []
       }
+      progress_remarks: {
+        Row: {
+          created_at: string
+          id: string
+          progress_value: number
+          remark: string
+          task_id: string
+          task_type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          progress_value: number
+          remark: string
+          task_id: string
+          task_type: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          progress_value?: number
+          remark?: string
+          task_id?: string
+          task_type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       routine_task_history: {
         Row: {
           completed_at: string | null
