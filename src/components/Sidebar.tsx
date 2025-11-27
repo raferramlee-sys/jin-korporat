@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { LayoutDashboard, CheckSquare, FolderKanban, BarChart3, Calendar, Users, Settings, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useUserRole } from "@/hooks/useUserRole";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import UserProfileDialog from "./UserProfileDialog";
 
 interface SidebarProps {
   activeTab: string;
@@ -12,6 +14,7 @@ interface SidebarProps {
 const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
   const { isAdmin } = useUserRole();
   const { toast } = useToast();
+  const [showProfileDialog, setShowProfileDialog] = useState(false);
 
   const handleLogout = async () => {
     try {
@@ -41,11 +44,15 @@ const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
   return (
     <div className="w-20 glass border-r border-border/50 flex flex-col items-center py-6 gap-6 animate-slide-in">
       {/* Logo */}
-      <div className="mb-4">
-        <div className="w-12 h-12 rounded-xl bg-gradient-primary flex items-center justify-center glow">
+      <button
+        onClick={() => setShowProfileDialog(true)}
+        className="mb-4 hover:scale-110 transition-transform cursor-pointer group"
+        title="Profile & Settings"
+      >
+        <div className="w-12 h-12 rounded-xl bg-gradient-primary flex items-center justify-center glow group-hover:shadow-glow">
           <span className="text-white font-bold text-xl">JK</span>
         </div>
-      </div>
+      </button>
 
       {/* Menu Items */}
       <nav className="flex-1 flex flex-col gap-2">
@@ -93,6 +100,12 @@ const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
           <LogOut className="w-5 h-5" />
         </button>
       </div>
+
+      {/* User Profile Dialog */}
+      <UserProfileDialog
+        open={showProfileDialog}
+        onClose={() => setShowProfileDialog(false)}
+      />
     </div>
   );
 };
