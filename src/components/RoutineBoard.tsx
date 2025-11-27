@@ -34,11 +34,12 @@ interface RoutineBoardProps {
   onAddTask: () => void;
   filters: any;
   onFiltersChange: (filters: any) => void;
+  onProgressUpdate?: (id: string, status: "todo" | "in_progress" | "done", progress: number) => Promise<void>;
 }
 
 type CycleFilter = "all" | "daily" | "weekly" | "monthly" | "quarterly" | "yearly";
 
-const RoutineBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange }: RoutineBoardProps) => {
+const RoutineBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange, onProgressUpdate }: RoutineBoardProps) => {
   const [cycleFilter, setCycleFilter] = useState<CycleFilter>("all");
   const { toast } = useToast();
   const [profiles, setProfiles] = useState<any[]>([]);
@@ -145,6 +146,7 @@ const RoutineBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange 
               department={task.department}
               progress={task.progress || 0}
               onClick={() => onTaskClick(task)}
+              onProgressUpdate={onProgressUpdate}
             />
           ))}
         </div>

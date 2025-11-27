@@ -29,9 +29,10 @@ interface KanbanBoardProps {
   onAddTask: () => void;
   filters: any;
   onFiltersChange: (filters: any) => void;
+  onProgressUpdate?: (id: string, updates: any) => Promise<void>;
 }
 
-const KanbanBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange }: KanbanBoardProps) => {
+const KanbanBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange, onProgressUpdate }: KanbanBoardProps) => {
   const { toast } = useToast();
   const { reminders, createReminder, updateReminder, deleteReminder } = useReminders("projects");
   const [profiles, setProfiles] = useState<any[]>([]);
@@ -126,29 +127,32 @@ const KanbanBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange }
           onDelete={deleteReminder}
         />
         <div className="flex flex-col md:flex-row gap-4 md:gap-6 min-h-full md:h-full">
-          <KanbanColumn
-            title="To Do"
-            count={todoTasks.length}
-            color="primary"
+          <KanbanColumn 
+            title="To Do" 
+            count={todoTasks.length} 
+            color="primary" 
             tasks={todoTasks}
             onTaskClick={onTaskClick}
             onAddTask={onAddTask}
+            onProgressUpdate={onProgressUpdate}
           />
-          <KanbanColumn
-            title="In Progress"
-            count={inProgressTasks.length}
-            color="secondary"
+          <KanbanColumn 
+            title="In Progress" 
+            count={inProgressTasks.length} 
+            color="secondary" 
             tasks={inProgressTasks}
             onTaskClick={onTaskClick}
             onAddTask={onAddTask}
+            onProgressUpdate={onProgressUpdate}
           />
-          <KanbanColumn
-            title="Done"
-            count={doneTasks.length}
-            color="success"
+          <KanbanColumn 
+            title="Done" 
+            count={doneTasks.length} 
+            color="success" 
             tasks={doneTasks}
             onTaskClick={onTaskClick}
             onAddTask={onAddTask}
+            onProgressUpdate={onProgressUpdate}
           />
         </div>
       </div>

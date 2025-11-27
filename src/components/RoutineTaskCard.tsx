@@ -5,7 +5,6 @@ import { Button } from "./ui/button";
 import { format, differenceInDays, differenceInHours, differenceInMinutes } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { formatTaskForClipboard, copyToClipboard } from "@/utils/clipboardFormatter";
-import { useRoutineTasks } from "@/hooks/useRoutineTasks";
 import { cn } from "@/lib/utils";
 import { ProgressUpdateDialog } from "./ProgressUpdateDialog";
 import { useState } from "react";
@@ -26,6 +25,7 @@ interface RoutineTaskCardProps {
   department?: string;
   progress?: number;
   onClick?: () => void;
+  onProgressUpdate?: (id: string, status: "todo" | "in_progress" | "done", progress: number) => Promise<void>;
 }
 
 const RoutineTaskCard = ({
@@ -44,9 +44,9 @@ const RoutineTaskCard = ({
   department,
   progress = 0,
   onClick,
+  onProgressUpdate,
 }: RoutineTaskCardProps) => {
   const { toast } = useToast();
-  const { updateTaskStatus } = useRoutineTasks();
   const [progressDialogOpen, setProgressDialogOpen] = useState(false);
 
   const priorityColors = {
@@ -86,12 +86,13 @@ const RoutineTaskCard = ({
   const isUrgent = timeUntilDue && (timeUntilDue.includes("h") || timeUntilDue.includes("m") || timeUntilDue === "Overdue");
 
   const handleProgressChange = async (value: number[]) => {
+    if (!onProgressUpdate) return;
     const newProgress = value[0];
     let newStatus: "todo" | "in_progress" | "done" = "todo";
     if (newProgress > 0 && newProgress < 100) newStatus = "in_progress";
     if (newProgress === 100) newStatus = "done";
 
-    await updateTaskStatus(id, newStatus, newProgress);
+    await onProgressUpdate(id, newStatus, newProgress);
   };
 
   const handleCopy = async (e: React.MouseEvent) => {
@@ -128,11 +129,12 @@ const RoutineTaskCard = ({
   };
 
   const handleProgressUpdate = async (newProgress: number) => {
+    if (!onProgressUpdate) return;
     let newStatus: "todo" | "in_progress" | "done" = "todo";
     if (newProgress > 0 && newProgress < 100) newStatus = "in_progress";
     if (newProgress === 100) newStatus = "done";
 
-    await updateTaskStatus(id, newStatus, newProgress);
+    await onProgressUpdate(id, newStatus, newProgress);
   };
 
   return (
