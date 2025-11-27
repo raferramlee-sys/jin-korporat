@@ -1,6 +1,8 @@
 import { LayoutDashboard, CheckSquare, FolderKanban, BarChart3, Calendar, Users, Settings, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useUserRole } from "@/hooks/useUserRole";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 interface SidebarProps {
   activeTab: string;
@@ -9,6 +11,23 @@ interface SidebarProps {
 
 const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
   const { isAdmin } = useUserRole();
+  const { toast } = useToast();
+
+  const handleLogout = async () => {
+    try {
+      await supabase.auth.signOut();
+      toast({
+        title: "Logged out",
+        description: "You have been successfully logged out",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
 
   const menuItems = [
     { id: "dashboard", icon: LayoutDashboard, label: "Dashboard" },
@@ -67,6 +86,7 @@ const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
           <Settings className="w-5 h-5" />
         </button>
         <button
+          onClick={handleLogout}
           className="w-12 h-12 rounded-xl flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-all duration-300 hover:scale-110"
           title="Log out"
         >
