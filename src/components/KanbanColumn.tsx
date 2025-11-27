@@ -6,12 +6,13 @@ interface Task {
   title: string;
   description?: string;
   priority?: "high" | "medium" | "low";
-  dueDate?: string;
+  due_date?: string;
   progress?: number;
   assignees?: string[];
-  attachments?: number;
-  comments?: number;
+  attachments_count?: number;
+  comments_count?: number;
   tags?: string[];
+  department?: string;
 }
 
 interface KanbanColumnProps {
@@ -54,7 +55,17 @@ const KanbanColumn = ({ title, count, color = "primary", tasks, onTaskClick, onA
         {tasks.map((task) => (
           <TaskCard 
             key={task.id} 
-            {...task} 
+            id={task.id}
+            title={task.title}
+            description={task.description}
+            priority={task.priority}
+            dueDate={task.due_date}
+            progress={task.progress || 0}
+            assignees={task.assignees}
+            attachments={task.attachments_count}
+            comments={task.comments_count}
+            tags={task.tags}
+            department={task.department}
             onClick={() => onTaskClick(task)}
           />
         ))}
