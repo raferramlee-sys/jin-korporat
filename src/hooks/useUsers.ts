@@ -1,0 +1,194 @@
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+
+export const useUsers = () => {
+  const [users, setUsers] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { toast } = useToast();
+
+  const fetchUsers = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("*, user_roles(role)")
+        .order("full_name", { ascending: true });
+
+      if (error) throw error;
+      setUsers(data || []);
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error fetching users",
+        description: error.message,
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const createUser = async (userData: {
+    email: string;
+    full_name: string;
+    department?: string;
+    position?: string;
+    role: "admin" | "user";
+  }) => {
+    try {
+      // Generate a temporary UUID for the profile
+      // Note: In production, you'd create the auth user first via Supabase Auth
+      const tempId = crypto.randomUUID();
+      
+      const { error: profileError } = await supabase
+        .from("profiles")
+        .insert({
+          id: tempId,
+          email: userData.email,
+          full_name: userData.full_name,
+          department: userData.department,
+          position: userData.position,
+        });
+
+      if (profileError) throw profileError;
+
+      // Add user role
+      const { error: roleError } = await supabase
+        .from("user_roles")
+        .insert({
+          user_id: tempId,
+          role: userData.role,
+        });
+
+      if (roleError) throw roleError;
+
+      toast({
+        title: "User created",
+        description: "User profile has been created successfully.",
+      });
+
+      fetchUsers();
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error creating user",
+        description: error.message,
+      });
+    }
+  };
+
+  const updateUser = async (
+    userId: string,
+    updates: {
+      full_name?: string;
+      department?: string;
+      position?: string;
+      email?: string;
+    }
+  ) => {
+    try {
+      const { error } = await supabase
+        .from("profiles")
+        .update(updates)
+        .eq("id", userId);
+
+      if (error) throw error;
+
+      toast({
+        title: "User updated",
+        description: "User has been updated successfully.",
+      });
+
+      fetchUsers();
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error updating user",
+        description: error.message,
+      });
+    }
+  };
+
+  const deleteUser = async (userId: string) => {
+    try {
+      const { error } = await supabase
+        .from("profiles")
+        .delete()
+        .eq("id", userId);
+
+      if (error) throw error;
+
+      toast({
+        title: "User deleted",
+        description: "User has been deleted successfully.",
+      });
+
+      fetchUsers();
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error deleting user",
+        description: error.message,
+      });
+    }
+  };
+
+  const updateUserRole = async (userId: string, role: "admin" | "user") => {
+    try {
+      // Delete existing role
+      await supabase.from("user_roles").delete().eq("user_id", userId);
+
+      // Insert new role
+      const { error } = await supabase
+        .from("user_roles")
+        .insert({ user_id: userId, role });
+
+      if (error) throw error;
+
+      toast({
+        title: "Role updated",
+        description: "User role has been updated successfully.",
+      });
+
+      fetchUsers();
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error updating role",
+        description: error.message,
+      });
+    }
+  };
+
+  useEffect(() => {
+    fetchUsers();
+
+    const channel = supabase
+      .channel("profiles_changes")
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "profiles",
+        },
+        () => {
+          fetchUsers();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      channel.unsubscribe();
+    };
+  }, []);
+
+  return {
+    users,
+    loading,
+    fetchUsers,
+    createUser,
+    updateUser,
+    deleteUser,
+    updateUserRole,
+  };
+};

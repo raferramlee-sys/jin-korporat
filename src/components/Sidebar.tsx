@@ -1,5 +1,6 @@
-import { LayoutDashboard, CheckSquare, FolderKanban, BarChart3, Calendar, Settings, LogOut } from "lucide-react";
+import { LayoutDashboard, CheckSquare, FolderKanban, BarChart3, Calendar, Users, Settings, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useUserRole } from "@/hooks/useUserRole";
 
 interface SidebarProps {
   activeTab: string;
@@ -7,12 +8,15 @@ interface SidebarProps {
 }
 
 const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
+  const { isAdmin } = useUserRole();
+
   const menuItems = [
     { id: "dashboard", icon: LayoutDashboard, label: "Dashboard" },
     { id: "tasks", icon: CheckSquare, label: "Tasks" },
     { id: "projects", icon: FolderKanban, label: "Projects" },
     { id: "activity", icon: BarChart3, label: "Activity" },
     { id: "calendar", icon: Calendar, label: "Calendar" },
+    ...(isAdmin ? [{ id: "users", icon: Users, label: "Users" }] : []),
   ];
 
   return (

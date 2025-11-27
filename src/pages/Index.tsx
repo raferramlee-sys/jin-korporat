@@ -9,6 +9,7 @@ import RoutineBoard from "@/components/RoutineBoard";
 import RoutineTaskModal from "@/components/RoutineTaskModal";
 import TaskDetailsModal from "@/components/TaskDetailsModal";
 import ProjectTaskModal from "@/components/ProjectTaskModal";
+import UserManagement from "@/components/UserManagement";
 import Auth from "@/components/Auth";
 import { useRoutineTasks } from "@/hooks/useRoutineTasks";
 import { useTasks } from "@/hooks/useTasks";
@@ -126,7 +127,9 @@ const Index = () => {
 
         {/* Content Area */}
         <div className="flex-1 flex gap-6 overflow-y-auto p-6">
-          {mainTab === "projects" ? (
+          {activeTab === "users" ? (
+            <UserManagement />
+          ) : mainTab === "projects" ? (
             <KanbanBoard
               tasks={projectTasks}
               onTaskClick={handleTaskClick}
@@ -151,33 +154,37 @@ const Index = () => {
             />
           )}
 
-          {showRightSidebar && <RightSidebar />}
+          {showRightSidebar && activeTab !== "users" && <RightSidebar />}
         </div>
 
         {/* Floating Action Buttons */}
-        <button
-          onClick={() => setShowRightSidebar(!showRightSidebar)}
-          className="fixed right-4 bottom-20 z-50 glass p-3 rounded-full hover:bg-card/80 transition-all shadow-glow"
-          title={showRightSidebar ? "Hide sidebar" : "Show sidebar"}
-        >
-          {showRightSidebar ? "→" : "←"}
-        </button>
-        
-        <button
-          onClick={() => {
-            setSelectedTask(null);
-            if (mainTab === "projects") {
-              setShowProjectModal(true);
-            } else {
-              setEditingRoutineTask(null);
-              setShowRoutineModal(true);
-            }
-          }}
-          className="fixed right-4 bottom-4 z-50 w-14 h-14 bg-gradient-primary rounded-full flex items-center justify-center hover:opacity-90 transition-all shadow-glow"
-          title="New Task"
-        >
-          <Plus className="w-6 h-6 text-primary-foreground" />
-        </button>
+        {activeTab !== "users" && (
+          <>
+            <button
+              onClick={() => setShowRightSidebar(!showRightSidebar)}
+              className="fixed right-4 bottom-20 z-50 glass p-3 rounded-full hover:bg-card/80 transition-all shadow-glow"
+              title={showRightSidebar ? "Hide sidebar" : "Show sidebar"}
+            >
+              {showRightSidebar ? "→" : "←"}
+            </button>
+            
+            <button
+              onClick={() => {
+                setSelectedTask(null);
+                if (mainTab === "projects") {
+                  setShowProjectModal(true);
+                } else {
+                  setEditingRoutineTask(null);
+                  setShowRoutineModal(true);
+                }
+              }}
+              className="fixed right-4 bottom-4 z-50 w-14 h-14 bg-gradient-primary rounded-full flex items-center justify-center hover:opacity-90 transition-all shadow-glow"
+              title="New Task"
+            >
+              <Plus className="w-6 h-6 text-primary-foreground" />
+            </button>
+          </>
+        )}
       </div>
 
       {/* Modals */}
