@@ -62,6 +62,7 @@ export const useRoutineTasks = () => {
             routine_task_id: taskId,
             cycle_period: `${task.cycle_type}-${new Date().toISOString().split('T')[0]}`,
             was_completed: true,
+            progress: progress ?? task.progress ?? 100,
           }]);
 
           // Update streak and total completions
