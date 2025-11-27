@@ -1,4 +1,4 @@
-import { Calendar, Users, Paperclip, MessageSquare, Copy, AlertCircle } from "lucide-react";
+import { Calendar, Users, Paperclip, MessageSquare, Copy, AlertCircle, Edit3 } from "lucide-react";
 import { Badge } from "./ui/badge";
 import { Slider } from "./ui/slider";
 import { Button } from "./ui/button";
@@ -7,6 +7,8 @@ import { useToast } from "@/hooks/use-toast";
 import { formatTaskForClipboard, copyToClipboard } from "@/utils/clipboardFormatter";
 import { useTasks } from "@/hooks/useTasks";
 import { cn } from "@/lib/utils";
+import { ProgressUpdateDialog } from "./ProgressUpdateDialog";
+import { useState } from "react";
 
 interface TaskCardProps {
   id: string;
@@ -39,6 +41,7 @@ const TaskCard = ({
 }: TaskCardProps) => {
   const { toast } = useToast();
   const { updateTask } = useTasks();
+  const [progressDialogOpen, setProgressDialogOpen] = useState(false);
 
   const priorityColors = {
     high: "border-red-500/50 bg-red-500/10",
@@ -109,6 +112,14 @@ const TaskCard = ({
     }
   };
 
+  const handleProgressUpdate = async (newProgress: number) => {
+    let newStatus = "todo";
+    if (newProgress > 0 && newProgress < 100) newStatus = "in_progress";
+    if (newProgress === 100) newStatus = "done";
+
+    await updateTask(id, { progress: newProgress, status: newStatus });
+  };
+
   return (
     <div
       onClick={onClick}
@@ -118,7 +129,19 @@ const TaskCard = ({
       )}
     >
       {/* Action Buttons */}
-      <div className="flex justify-end mb-2">
+      <div className="flex justify-end gap-1 mb-2">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+          onClick={(e) => {
+            e.stopPropagation();
+            setProgressDialogOpen(true);
+          }}
+          title="Quick progress update"
+        >
+          <Edit3 className="w-3.5 h-3.5" />
+        </Button>
         <Button
           variant="ghost"
           size="icon"
@@ -129,6 +152,13 @@ const TaskCard = ({
           <Copy className="w-3.5 h-3.5" />
         </Button>
       </div>
+
+      <ProgressUpdateDialog
+        open={progressDialogOpen}
+        onOpenChange={setProgressDialogOpen}
+        currentProgress={progress}
+        onSubmit={handleProgressUpdate}
+      />
 
       {/* Header */}
       <div className="flex items-start justify-between mb-3">
