@@ -6,6 +6,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
+import AssigneesMultiSelect from "./AssigneesMultiSelect";
+import { useToast } from "@/hooks/use-toast";
 
 interface ProjectTaskModalProps {
   open: boolean;
@@ -15,6 +17,7 @@ interface ProjectTaskModalProps {
 }
 
 const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps) => {
+  const { toast } = useToast();
   const [profiles, setProfiles] = useState<any[]>([]);
   const [departments, setDepartments] = useState<string[]>([]);
   const [showDepartmentInput, setShowDepartmentInput] = useState(false);
@@ -28,6 +31,13 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
     department: "",
     tags: "",
     progress: 0,
+    cycle_type: "",
+    cycle_config: {
+      reset_time: "08:00",
+      due_time: "17:00",
+      reset_day: 1,
+      due_day: 3,
+    },
   });
 
   useEffect(() => {
@@ -46,6 +56,13 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
         department: task.department || "",
         tags: Array.isArray(task.tags) ? task.tags.join(", ") : "",
         progress: task.progress || 0,
+        cycle_type: "",
+        cycle_config: {
+          reset_time: "08:00",
+          due_time: "17:00",
+          reset_day: 1,
+          due_day: 3,
+        },
       });
       
       // If department exists but not in the list, show custom input
@@ -63,6 +80,13 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
         department: "",
         tags: "",
         progress: 0,
+        cycle_type: "",
+        cycle_config: {
+          reset_time: "08:00",
+          due_time: "17:00",
+          reset_day: 1,
+          due_day: 3,
+        },
       });
       setShowDepartmentInput(false);
     }
@@ -100,35 +124,99 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
     setFormData({ ...formData, due_date: now.toISOString().slice(0, 16) });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    const taskData: any = {
-      title: formData.title,
-      description: formData.description,
-      priority: formData.priority,
-      status: formData.status,
-      progress: formData.progress,
-      assignees: formData.assignees,
-      department: formData.department,
-    };
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
 
-    if (formData.due_date) {
-      taskData.due_date = new Date(formData.due_date).toISOString();
-    }
+      // If cycle type is selected, create as routine task
+      if (formData.cycle_type) {
+        const now = new Date();
+        const nextReset = new Date(now);
+        const dueDate = new Date(now);
 
-    if (formData.tags.trim()) {
-      taskData.tags = formData.tags.split(",").map(t => t.trim()).filter(t => t);
-    } else {
-      taskData.tags = [];
-    }
+        if (formData.cycle_type === "daily") {
+          const [hours, minutes] = formData.cycle_config.reset_time.split(':');
+          nextReset.setHours(parseInt(hours), parseInt(minutes), 0, 0);
+          if (nextReset <= now) nextReset.setDate(nextReset.getDate() + 1);
 
-    if (task) {
-      taskData.id = task.id;
+          const [dueHours, dueMinutes] = formData.cycle_config.due_time.split(':');
+          dueDate.setHours(parseInt(dueHours), parseInt(dueMinutes), 0, 0);
+          if (dueDate <= now) dueDate.setDate(dueDate.getDate() + 1);
+        } else if (formData.cycle_type === "weekly") {
+          nextReset.setDate(now.getDate() + (7 - now.getDay()));
+          dueDate.setDate(nextReset.getDate() + 2);
+        } else if (formData.cycle_type === "monthly") {
+          nextReset.setMonth(now.getMonth() + 1, formData.cycle_config.reset_day);
+          dueDate.setMonth(now.getMonth() + 1, formData.cycle_config.due_day);
+        } else if (formData.cycle_type === "yearly") {
+          nextReset.setFullYear(now.getFullYear() + 1, 0, 1);
+          dueDate.setFullYear(now.getFullYear() + 1, 0, 5);
+        }
+
+        const routineTaskData: any = {
+          title: formData.title,
+          description: formData.description,
+          priority: formData.priority,
+          status: formData.status,
+          progress: formData.progress,
+          assignees: formData.assignees,
+          department: formData.department,
+          tags: formData.tags.trim() ? formData.tags.split(",").map(t => t.trim()).filter(t => t) : [],
+          cycle_type: formData.cycle_type,
+          cycle_config: formData.cycle_config,
+          next_reset_date: nextReset.toISOString(),
+          due_date: dueDate.toISOString(),
+          user_id: user.id,
+        };
+
+        const { error } = await supabase.from("routine_tasks").insert(routineTaskData);
+        if (error) throw error;
+
+        toast({
+          title: "Routine task created",
+          description: "Task will appear in the Routine Taskboard.",
+        });
+      } else {
+        // Create as regular project task
+        const taskData: any = {
+          title: formData.title,
+          description: formData.description,
+          priority: formData.priority,
+          status: formData.status,
+          progress: formData.progress,
+          assignees: formData.assignees,
+          department: formData.department,
+          user_id: user.id,
+        };
+
+        if (formData.due_date) {
+          taskData.due_date = new Date(formData.due_date).toISOString();
+        }
+
+        if (formData.tags.trim()) {
+          taskData.tags = formData.tags.split(",").map(t => t.trim()).filter(t => t);
+        } else {
+          taskData.tags = [];
+        }
+
+        if (task) {
+          taskData.id = task.id;
+        }
+
+        onSave(taskData);
+      }
+      
+      onClose();
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.message,
+      });
     }
-    
-    onSave(taskData);
-    onClose();
   };
 
   return (
@@ -267,48 +355,94 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
 
           <div>
             <Label htmlFor="assignees">Assignees</Label>
+            <AssigneesMultiSelect
+              profiles={profiles}
+              selectedAssignees={formData.assignees}
+              onChange={(assignees) => setFormData({ ...formData, assignees })}
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="cycle_type">Cycle Type (Optional - converts to Routine Task)</Label>
             <Select
-              value={formData.assignees[0] || ""}
-              onValueChange={(value) => {
-                const updated = formData.assignees.includes(value)
-                  ? formData.assignees.filter(a => a !== value)
-                  : [...formData.assignees, value];
-                setFormData({ ...formData, assignees: updated });
-              }}
+              value={formData.cycle_type}
+              onValueChange={(value) => setFormData({ ...formData, cycle_type: value })}
             >
-              <SelectTrigger>
-                <SelectValue placeholder="Select assignees">
-                  {formData.assignees.length > 0 ? `${formData.assignees.length} selected` : "Select assignees"}
-                </SelectValue>
+              <SelectTrigger className="bg-background">
+                <SelectValue placeholder="None (stay in Project Board)" />
               </SelectTrigger>
-              <SelectContent>
-                {profiles.map((profile) => (
-                  <SelectItem key={profile.id} value={profile.email}>
-                    {profile.full_name} ({profile.email})
-                  </SelectItem>
-                ))}
+              <SelectContent className="bg-popover z-50">
+                <SelectItem value="">None (Project Task)</SelectItem>
+                <SelectItem value="daily">Daily</SelectItem>
+                <SelectItem value="weekly">Weekly</SelectItem>
+                <SelectItem value="monthly">Monthly</SelectItem>
+                <SelectItem value="yearly">Yearly</SelectItem>
               </SelectContent>
             </Select>
-            {formData.assignees.length > 0 && (
-              <div className="flex flex-wrap gap-2 mt-2">
-                {formData.assignees.map((assignee) => (
-                  <div key={assignee} className="glass px-2 py-1 rounded-md text-xs flex items-center gap-1">
-                    {assignee}
-                    <button
-                      type="button"
-                      onClick={() => setFormData({
-                        ...formData,
-                        assignees: formData.assignees.filter(a => a !== assignee)
-                      })}
-                      className="ml-1 hover:text-red-500"
-                    >
-                      ×
-                    </button>
-                  </div>
-                ))}
-              </div>
+            {formData.cycle_type && (
+              <p className="text-xs text-muted-foreground mt-1">
+                This task will be moved to the Routine Taskboard and reset automatically.
+              </p>
             )}
           </div>
+
+          {formData.cycle_type === "daily" && (
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Reset Time</Label>
+                <Input
+                  type="time"
+                  value={formData.cycle_config.reset_time}
+                  onChange={(e) => setFormData({
+                    ...formData,
+                    cycle_config: { ...formData.cycle_config, reset_time: e.target.value }
+                  })}
+                />
+              </div>
+              <div>
+                <Label>Due Time</Label>
+                <Input
+                  type="time"
+                  value={formData.cycle_config.due_time}
+                  onChange={(e) => setFormData({
+                    ...formData,
+                    cycle_config: { ...formData.cycle_config, due_time: e.target.value }
+                  })}
+                />
+              </div>
+            </div>
+          )}
+
+          {formData.cycle_type === "monthly" && (
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Reset on Day</Label>
+                <Input
+                  type="number"
+                  min="1"
+                  max="31"
+                  value={formData.cycle_config.reset_day}
+                  onChange={(e) => setFormData({
+                    ...formData,
+                    cycle_config: { ...formData.cycle_config, reset_day: parseInt(e.target.value) }
+                  })}
+                />
+              </div>
+              <div>
+                <Label>Due on Day</Label>
+                <Input
+                  type="number"
+                  min="1"
+                  max="31"
+                  value={formData.cycle_config.due_day}
+                  onChange={(e) => setFormData({
+                    ...formData,
+                    cycle_config: { ...formData.cycle_config, due_day: parseInt(e.target.value) }
+                  })}
+                />
+              </div>
+            </div>
+          )}
 
           <div>
             <Label htmlFor="tags">Tags (comma-separated)</Label>

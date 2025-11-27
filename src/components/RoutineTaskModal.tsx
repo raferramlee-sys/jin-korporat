@@ -10,6 +10,7 @@ import { X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { addDays, addWeeks, addMonths, addYears, setHours, setMinutes, startOfDay } from "date-fns";
+import AssigneesMultiSelect from "./AssigneesMultiSelect";
 
 interface RoutineTaskModalProps {
   open: boolean;
@@ -240,14 +241,51 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
     }
   };
 
-  const handleAddAssignee = (email: string) => {
-    if (!formData.assignees.includes(email)) {
-      setFormData({ ...formData, assignees: [...formData.assignees, email] });
-    }
-  };
+  const handleConvertToProject = async () => {
+    if (!task) return;
+    
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
 
-  const handleRemoveAssignee = (email: string) => {
-    setFormData({ ...formData, assignees: formData.assignees.filter(a => a !== email) });
+      // Create as project task
+      const projectTaskData: any = {
+        title: formData.title,
+        description: formData.description,
+        priority: formData.priority,
+        status: "todo",
+        progress: formData.progress,
+        assignees: formData.assignees,
+        department: formData.department,
+        tags: formData.tags ? formData.tags.split(",").map(t => t.trim()) : [],
+        user_id: user.id,
+      };
+
+      const { error: insertError } = await supabase
+        .from("tasks")
+        .insert([projectTaskData]);
+      if (insertError) throw insertError;
+
+      // Delete from routine_tasks
+      const { error: deleteError } = await supabase
+        .from("routine_tasks")
+        .delete()
+        .eq("id", task.id);
+      if (deleteError) throw deleteError;
+
+      toast({
+        title: "Success",
+        description: "Task converted to Project Management board",
+      });
+      onSave();
+      onClose();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
   };
 
   return (
@@ -495,34 +533,11 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
 
           <div>
             <Label>Assignees</Label>
-            <Select value="" onValueChange={handleAddAssignee}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select assignees" />
-              </SelectTrigger>
-              <SelectContent>
-                {profiles.map((profile) => (
-                  <SelectItem key={profile.id} value={profile.email}>
-                    {profile.full_name} ({profile.email})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {formData.assignees.length > 0 && (
-              <div className="flex flex-wrap gap-2 mt-2">
-                {formData.assignees.map((assignee) => (
-                  <div key={assignee} className="glass px-2 py-1 rounded-md text-xs flex items-center gap-1">
-                    {assignee}
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveAssignee(assignee)}
-                      className="ml-1 hover:text-red-500"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
+            <AssigneesMultiSelect
+              profiles={profiles}
+              selectedAssignees={formData.assignees}
+              onChange={(assignees) => setFormData({ ...formData, assignees })}
+            />
           </div>
 
           <div>
@@ -536,10 +551,19 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={handleSave} disabled={loading}>
-            {loading ? "Saving..." : "Save"}
-          </Button>
+          <div className="flex justify-between w-full">
+            {task && (
+              <Button variant="destructive" onClick={handleConvertToProject}>
+                Convert to Project Task
+              </Button>
+            )}
+            <div className="flex gap-2 ml-auto">
+              <Button variant="outline" onClick={onClose}>Cancel</Button>
+              <Button onClick={handleSave} disabled={loading}>
+                {loading ? "Saving..." : "Save"}
+              </Button>
+            </div>
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>

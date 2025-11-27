@@ -31,8 +31,8 @@ const Index = () => {
     nearDueDate: false,
   });
   
-  const { tasks: routineTasks, fetchTasks, updateTaskStatus, deleteTask } = useRoutineTasks();
-  const { tasks: projectTasks, createTask, updateTask, deleteTask: deleteProjectTask, duplicateTask } = useTasks();
+  const { tasks: routineTasks, fetchTasks: fetchRoutineTasks, updateTaskStatus, deleteTask } = useRoutineTasks();
+  const { tasks: projectTasks, createTask, updateTask, deleteTask: deleteProjectTask, duplicateTask, fetchTasks: fetchProjectTasks } = useTasks();
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -169,7 +169,12 @@ const Index = () => {
           setShowProjectModal(false);
           setSelectedTask(null);
         }}
-        onSave={handleSaveProject}
+        onSave={(taskData) => {
+          handleSaveProject(taskData);
+          // Refresh both in case task was converted to routine
+          fetchProjectTasks();
+          fetchRoutineTasks();
+        }}
         task={selectedTask}
       />
 
@@ -180,7 +185,11 @@ const Index = () => {
           setSelectedTask(null);
           setEditingRoutineTask(null);
         }}
-        onSave={fetchTasks}
+        onSave={() => {
+          // Refresh both in case task was converted to project
+          fetchRoutineTasks();
+          fetchProjectTasks();
+        }}
         task={editingRoutineTask || selectedTask}
       />
 
