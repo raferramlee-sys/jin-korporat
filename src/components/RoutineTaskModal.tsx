@@ -103,18 +103,28 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
   }, [task, open, departments]);
 
   const fetchProfiles = async () => {
-    const { data } = await supabase.from("profiles").select("*");
-    setProfiles(data || []);
+    const { data: profilesData } = await supabase.from("profiles").select("*");
+    setProfiles(profilesData || []);
     
-    // Extract unique departments
+    // Fetch departments from tasks and routine_tasks too
+    const { data: tasksData } = await supabase.from("tasks").select("department");
+    const { data: routineTasksData } = await supabase.from("routine_tasks").select("department");
+    
+    // Extract unique departments from all sources
+    const allDepts = [
+      ...(profilesData || []).map(p => p.department).filter(Boolean),
+      ...(tasksData || []).map(t => t.department).filter(Boolean),
+      ...(routineTasksData || []).map(t => t.department).filter(Boolean),
+    ];
+    
     const uniqueDepts = Array.from(
       new Set(
-        (data || [])
-          .map(p => p.department)
-          .filter(Boolean)
-          .flatMap((dept: string) => dept.split(',').map(d => d.trim()))
+        allDepts.flatMap((dept: string) => 
+          dept.split(',').map(d => d.trim()).filter(d => d)
+        )
       )
     ).sort();
+    
     setDepartments(uniqueDepts);
   };
 
