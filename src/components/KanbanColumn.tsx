@@ -67,7 +67,7 @@ const KanbanColumn = ({ title, count, color = "primary", tasks, onTaskClick, onA
             comments={task.comments_count}
             tags={task.tags}
             department={task.department}
-            onClick={() => onTaskClick(task)}
+            onEdit={() => onTaskClick(task)}
             onProgressUpdate={onProgressUpdate}
           />
         ))}

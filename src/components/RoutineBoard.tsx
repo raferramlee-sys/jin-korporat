@@ -145,7 +145,7 @@ const RoutineBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange,
               totalCompletions={task.total_completions}
               department={task.department}
               progress={task.progress || 0}
-              onClick={() => onTaskClick(task)}
+              onEdit={() => onTaskClick(task)}
               onProgressUpdate={onProgressUpdate}
             />
           ))}
