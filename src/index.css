@@ -101,6 +101,21 @@
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
     @apply bg-primary/70;
   }
+
+  /* Smooth mobile scrolling like Instagram/TikTok */
+  .mobile-scroll {
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+    overscroll-behavior: contain;
+  }
+
+  .snap-scroll {
+    scroll-snap-type: y proximity;
+  }
+
+  .snap-item {
+    scroll-snap-align: start;
+  }
 }
 
 @layer base {

@@ -127,7 +127,7 @@ const Index = () => {
         <TabSelector activeTab={mainTab} onTabChange={setMainTab} />
 
         {/* Content Area */}
-        <div className="flex-1 flex gap-6 overflow-y-auto p-6">
+        <div className="flex-1 flex gap-6 overflow-hidden">
           {activeTab === "users" ? (
             <UserManagement />
           ) : mainTab === "projects" ? (
