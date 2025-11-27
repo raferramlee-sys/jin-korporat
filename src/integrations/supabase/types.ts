@@ -49,6 +49,7 @@ export type Database = {
           created_at: string | null
           department: string | null
           email: string
+          force_password_change: boolean | null
           full_name: string
           id: string
           position: string | null
@@ -58,6 +59,7 @@ export type Database = {
           created_at?: string | null
           department?: string | null
           email: string
+          force_password_change?: boolean | null
           full_name: string
           id: string
           position?: string | null
@@ -67,6 +69,7 @@ export type Database = {
           created_at?: string | null
           department?: string | null
           email?: string
+          force_password_change?: boolean | null
           full_name?: string
           id?: string
           position?: string | null
