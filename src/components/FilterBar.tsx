@@ -19,14 +19,19 @@ const FilterBar = ({ filters, onFiltersChange, profiles }: FilterBarProps) => {
   
   const clearFilters = () => {
     onFiltersChange({
-      department: '',
-      assignee: '',
-      createdDate: '',
+      department: 'all',
+      assignee: 'all',
+      createdDate: 'all',
       nearDueDate: false,
     });
   };
 
-  const activeFiltersCount = Object.values(filters).filter(v => v).length;
+  const activeFiltersCount = [
+    filters.department !== 'all' && filters.department,
+    filters.assignee !== 'all' && filters.assignee,
+    filters.createdDate !== 'all' && filters.createdDate,
+    filters.nearDueDate
+  ].filter(Boolean).length;
 
   return (
     <div className="flex items-center gap-3 px-6 py-3 border-b border-border/50">
@@ -36,15 +41,15 @@ const FilterBar = ({ filters, onFiltersChange, profiles }: FilterBarProps) => {
       </div>
 
       <Select
-        value={filters.department}
-        onValueChange={(value) => onFiltersChange({ ...filters, department: value })}
+        value={filters.department || 'all'}
+        onValueChange={(value) => onFiltersChange({ ...filters, department: value === 'all' ? '' : value })}
       >
         <SelectTrigger className="w-40 glass">
           <Building className="w-4 h-4 mr-2" />
           <SelectValue placeholder="Department" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="">All Departments</SelectItem>
+          <SelectItem value="all">All Departments</SelectItem>
           {departments.map((dept) => (
             <SelectItem key={dept} value={dept}>{dept}</SelectItem>
           ))}
@@ -52,15 +57,15 @@ const FilterBar = ({ filters, onFiltersChange, profiles }: FilterBarProps) => {
       </Select>
 
       <Select
-        value={filters.assignee}
-        onValueChange={(value) => onFiltersChange({ ...filters, assignee: value })}
+        value={filters.assignee || 'all'}
+        onValueChange={(value) => onFiltersChange({ ...filters, assignee: value === 'all' ? '' : value })}
       >
         <SelectTrigger className="w-40 glass">
           <User className="w-4 h-4 mr-2" />
           <SelectValue placeholder="Assignee" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="">All Users</SelectItem>
+          <SelectItem value="all">All Users</SelectItem>
           {profiles.map((profile) => (
             <SelectItem key={profile.id} value={profile.email}>{profile.full_name}</SelectItem>
           ))}
@@ -68,15 +73,15 @@ const FilterBar = ({ filters, onFiltersChange, profiles }: FilterBarProps) => {
       </Select>
 
       <Select
-        value={filters.createdDate}
-        onValueChange={(value) => onFiltersChange({ ...filters, createdDate: value })}
+        value={filters.createdDate || 'all'}
+        onValueChange={(value) => onFiltersChange({ ...filters, createdDate: value === 'all' ? '' : value })}
       >
         <SelectTrigger className="w-40 glass">
           <Calendar className="w-4 h-4 mr-2" />
           <SelectValue placeholder="Created" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="">All Time</SelectItem>
+          <SelectItem value="all">All Time</SelectItem>
           <SelectItem value="today">Today</SelectItem>
           <SelectItem value="week">This Week</SelectItem>
           <SelectItem value="month">This Month</SelectItem>

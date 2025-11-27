@@ -55,12 +55,11 @@ const RoutineBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange 
     setProfiles(data || []);
   };
 
-  // Filter tasks by cycle type and other filters
   const filterByFilters = (taskList: RoutineTask[]) => {
     return taskList.filter(task => {
-      if (filters.department && task.department !== filters.department) return false;
-      if (filters.assignee && !task.assignees?.includes(filters.assignee)) return false;
-      if (filters.createdDate && task.created_at) {
+      if (filters.department && filters.department !== 'all' && task.department !== filters.department) return false;
+      if (filters.assignee && filters.assignee !== 'all' && !task.assignees?.includes(filters.assignee)) return false;
+      if (filters.createdDate && filters.createdDate !== 'all' && task.created_at) {
         const created = new Date(task.created_at);
         const now = new Date();
         if (filters.createdDate === 'today') {
