@@ -59,10 +59,14 @@ export const useUsers = () => {
         throw new Error(result.error || "Failed to create user");
       }
 
+      const description = result.temporary_password 
+        ? `User created successfully. Temporary password: ${result.temporary_password}`
+        : result.message || "User profile updated successfully";
+
       toast({
-        title: "User created",
-        description: `User created successfully. Temporary password: ${result.temporary_password}`,
-        duration: 10000,
+        title: result.temporary_password ? "User created" : "User updated",
+        description,
+        duration: result.temporary_password ? 10000 : 5000,
       });
 
       fetchUsers();
