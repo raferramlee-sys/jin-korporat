@@ -11,7 +11,12 @@ export const useUsers = () => {
     try {
       const { data, error } = await supabase
         .from("profiles")
-        .select("*, user_roles(role)")
+        .select(`
+          *,
+          user_roles (
+            role
+          )
+        `)
         .order("full_name", { ascending: true });
 
       if (error) throw error;
