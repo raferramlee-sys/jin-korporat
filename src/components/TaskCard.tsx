@@ -170,7 +170,7 @@ const TaskCard = ({
       )}
 
       {/* Progress Slider */}
-      <div className="mb-3 space-y-2">
+      <div className="mb-3 space-y-2" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span>Progress</span>
           <span>{progress}%</span>
@@ -180,8 +180,7 @@ const TaskCard = ({
           onValueChange={handleProgressChange}
           max={100}
           step={5}
-          className="cursor-pointer"
-          onClick={(e) => e.stopPropagation()}
+          className="cursor-pointer pointer-events-auto"
         />
       </div>
 

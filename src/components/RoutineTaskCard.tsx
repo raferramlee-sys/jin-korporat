@@ -82,6 +82,15 @@ const RoutineTaskCard = ({
   const timeUntilDue = getTimeUntilDue();
   const isUrgent = timeUntilDue && (timeUntilDue.includes("h") || timeUntilDue.includes("m") || timeUntilDue === "Overdue");
 
+  const handleProgressChange = async (value: number[]) => {
+    const newProgress = value[0];
+    let newStatus: "todo" | "in_progress" | "done" = "todo";
+    if (newProgress > 0 && newProgress < 100) newStatus = "in_progress";
+    if (newProgress === 100) newStatus = "done";
+
+    await updateTaskStatus(id, newStatus);
+  };
+
   const handleCopy = async (e: React.MouseEvent) => {
     e.stopPropagation();
     const taskData = {
@@ -189,18 +198,17 @@ const RoutineTaskCard = ({
       </div>
 
       {/* Progress Slider */}
-      <div className="mb-3 space-y-2">
+      <div className="mb-3 space-y-2" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span>Progress</span>
           <span>{progress}%</span>
         </div>
         <Slider
           value={[progress]}
+          onValueChange={handleProgressChange}
           max={100}
           step={5}
-          className="cursor-pointer"
-          onClick={(e) => e.stopPropagation()}
-          disabled
+          className="cursor-pointer pointer-events-auto"
         />
       </div>
 

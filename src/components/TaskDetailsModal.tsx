@@ -104,14 +104,14 @@ const TaskDetailsModal = ({
           )}
 
           {/* Progress Slider */}
-          <div>
+          <div onClick={(e) => e.stopPropagation()}>
             <Label className="text-sm font-semibold mb-2">Progress: {task.progress || 0}%</Label>
             <Slider
               value={[task.progress || 0]}
               onValueChange={handleProgressChange}
               max={100}
               step={5}
-              className="cursor-pointer mt-2"
+              className="cursor-pointer pointer-events-auto mt-2"
             />
             <p className="text-xs text-muted-foreground mt-2">
               0% = To Do, 1-99% = In Progress, 100% = Done
