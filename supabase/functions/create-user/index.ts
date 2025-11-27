@@ -52,58 +52,90 @@ serve(async (req) => {
 
     const { email, full_name, department, position, role } = await req.json();
 
-    // Create auth user with a default password (user should change it on first login)
-    const defaultPassword = `TempPass${Math.random().toString(36).slice(-8)}!`;
-    
-    const { data: newUser, error: createError } = await supabaseAdmin.auth.admin.createUser({
-      email,
-      password: defaultPassword,
-      email_confirm: true, // Auto-confirm email
-      user_metadata: {
-        full_name,
-      },
-    });
+    // Check if user already exists
+    const { data: existingAuthUser } = await supabaseAdmin.auth.admin.listUsers();
+    const userExists = existingAuthUser?.users?.find(u => u.email === email);
 
-    if (createError) {
-      return new Response(JSON.stringify({ error: createError.message }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+    let userId: string;
+    let temporaryPassword: string | null = null;
+
+    if (userExists) {
+      // User already exists in auth, just update their profile
+      userId = userExists.id;
+      
+      // Update profile with additional info
+      await supabaseAdmin
+        .from("profiles")
+        .update({
+          full_name,
+          department: department || null,
+          position: position || null,
+          force_password_change: false, // Don't force password change for existing users
+        })
+        .eq("id", userId);
+
+    } else {
+      // Create new auth user with a default password
+      temporaryPassword = `TempPass${Math.random().toString(36).slice(-8)}!`;
+      
+      const { data: newUser, error: createError } = await supabaseAdmin.auth.admin.createUser({
+        email,
+        password: temporaryPassword,
+        email_confirm: true, // Auto-confirm email
+        user_metadata: {
+          full_name,
+        },
       });
+
+      if (createError) {
+        return new Response(JSON.stringify({ error: createError.message }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      userId = newUser.user.id;
+
+      // Update profile with additional info and set force_password_change flag
+      await supabaseAdmin
+        .from("profiles")
+        .update({
+          department: department || null,
+          position: position || null,
+          force_password_change: true, // Require password change on first login
+        })
+        .eq("id", userId);
     }
 
-    // Update profile with additional info and set force_password_change flag
+    // Update role
+    // Delete existing role
     await supabaseAdmin
-      .from("profiles")
-      .update({
-        department: department || null,
-        position: position || null,
-        force_password_change: true, // Require password change on first login
-      })
-      .eq("id", newUser.user.id);
+      .from("user_roles")
+      .delete()
+      .eq("user_id", userId);
 
-    // Update role if different from default
-    if (role === "admin") {
-      // Delete existing role
-      await supabaseAdmin
-        .from("user_roles")
-        .delete()
-        .eq("user_id", newUser.user.id);
+    // Insert new role
+    await supabaseAdmin
+      .from("user_roles")
+      .insert({
+        user_id: userId,
+        role: role,
+      });
 
-      // Insert admin role
-      await supabaseAdmin
-        .from("user_roles")
-        .insert({
-          user_id: newUser.user.id,
-          role: "admin",
-        });
+    const response: any = {
+      success: true,
+      user_id: userId,
+    };
+
+    if (temporaryPassword) {
+      response.temporary_password = temporaryPassword;
+      response.message = "New user created successfully";
+    } else {
+      response.message = "Existing user profile updated successfully";
     }
 
     return new Response(
-      JSON.stringify({
-        success: true,
-        user: newUser.user,
-        temporary_password: defaultPassword,
-      }),
+      JSON.stringify(response),
       {
         status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
