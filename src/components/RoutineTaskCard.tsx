@@ -171,6 +171,8 @@ const RoutineTaskCard = ({
       <ProgressUpdateDialog
         open={progressDialogOpen}
         onOpenChange={setProgressDialogOpen}
+        taskId={id}
+        taskType="routine"
         currentProgress={progress}
         onSubmit={handleProgressUpdate}
       />

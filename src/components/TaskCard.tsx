@@ -156,6 +156,8 @@ const TaskCard = ({
       <ProgressUpdateDialog
         open={progressDialogOpen}
         onOpenChange={setProgressDialogOpen}
+        taskId={id}
+        taskType="project"
         currentProgress={progress}
         onSubmit={handleProgressUpdate}
       />
