@@ -92,8 +92,12 @@ export const ProgressUpdateDialog = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="glass max-w-md">
+    <Dialog open={open} onOpenChange={(newOpen) => { if (!newOpen) handleClose(); }}>
+      <DialogContent 
+        className="glass max-w-md"
+        onClick={(e) => e.stopPropagation()}
+        onPointerDownOutside={(e) => e.preventDefault()}
+      >
         <DialogHeader>
           <DialogTitle>Update Progress Remark</DialogTitle>
         </DialogHeader>

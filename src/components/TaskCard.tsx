@@ -121,48 +121,40 @@ const TaskCard = ({
   };
 
   return (
-    <div
-      onClick={onClick}
-      className={cn(
-        "glass card-glow p-4 rounded-xl hover:bg-card/80 transition-all cursor-pointer group animate-fade-in border-2",
-        priorityColors[priority]
-      )}
-    >
-      {/* Action Buttons */}
-      <div className="flex justify-end gap-1 mb-2">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
-          onClick={(e) => {
-            e.stopPropagation();
-            setProgressDialogOpen(true);
-          }}
-          title="Quick progress update"
-        >
-          <Edit3 className="w-3.5 h-3.5" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
-          onClick={handleCopy}
-          title="Copy task details"
-        >
-          <Copy className="w-3.5 h-3.5" />
-        </Button>
-      </div>
+    <>
+      <div
+        onClick={onClick}
+        className={cn(
+          "glass card-glow p-4 rounded-xl hover:bg-card/80 transition-all cursor-pointer group animate-fade-in border-2",
+          priorityColors[priority]
+        )}
+      >
+        {/* Action Buttons */}
+        <div className="flex justify-end gap-1 mb-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+            onClick={(e) => {
+              e.stopPropagation();
+              setProgressDialogOpen(true);
+            }}
+            title="Quick progress update"
+          >
+            <Edit3 className="w-3.5 h-3.5" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+            onClick={handleCopy}
+            title="Copy task details"
+          >
+            <Copy className="w-3.5 h-3.5" />
+          </Button>
+        </div>
 
-      <ProgressUpdateDialog
-        open={progressDialogOpen}
-        onOpenChange={setProgressDialogOpen}
-        taskId={id}
-        taskType="project"
-        currentProgress={progress}
-        onSubmit={handleProgressUpdate}
-      />
-
-      {/* Header */}
+        {/* Header */}
       <div className="flex items-start justify-between mb-3">
         <div className="flex-1">
           <h4 className="font-semibold text-foreground group-hover:text-primary transition-colors mb-1">
@@ -268,7 +260,17 @@ const TaskCard = ({
           )}
         </div>
       </div>
-    </div>
+      </div>
+
+      <ProgressUpdateDialog
+        open={progressDialogOpen}
+        onOpenChange={setProgressDialogOpen}
+        taskId={id}
+        taskType="project"
+        currentProgress={progress}
+        onSubmit={handleProgressUpdate}
+      />
+    </>
   );
 };
 

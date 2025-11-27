@@ -1,12 +1,9 @@
 import { useState } from "react";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface AssigneesMultiSelectProps {
   profiles: any[];
@@ -16,6 +13,15 @@ interface AssigneesMultiSelectProps {
 
 const AssigneesMultiSelect = ({ profiles, selectedAssignees, onChange }: AssigneesMultiSelectProps) => {
   const [open, setOpen] = useState(false);
+  const [positionFilter, setPositionFilter] = useState<string>("All");
+
+  // Extract unique positions
+  const positions = ["All", ...Array.from(new Set(profiles.map(p => p.position).filter(Boolean)))];
+
+  // Filter profiles by position
+  const filteredProfiles = positionFilter === "All" 
+    ? profiles 
+    : profiles.filter(p => p.position === positionFilter);
 
   const toggleAssignee = (email: string) => {
     if (selectedAssignees.includes(email)) {
@@ -32,8 +38,8 @@ const AssigneesMultiSelect = ({ profiles, selectedAssignees, onChange }: Assigne
 
   return (
     <div className="space-y-2">
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogTrigger asChild>
           <Button
             variant="outline"
             role="combobox"
@@ -44,38 +50,63 @@ const AssigneesMultiSelect = ({ profiles, selectedAssignees, onChange }: Assigne
               ? `${selectedAssignees.length} assignee${selectedAssignees.length > 1 ? 's' : ''} selected`
               : "Select assignees..."}
           </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-full p-0 bg-popover z-50">
-          <div className="max-h-60 overflow-y-auto">
-            {profiles.map((profile) => (
+        </DialogTrigger>
+        <DialogContent className="max-w-lg max-h-[80vh] glass">
+          <DialogHeader>
+            <DialogTitle>Select Assignees</DialogTitle>
+          </DialogHeader>
+
+          {/* Position Filter */}
+          <div className="flex flex-wrap gap-2 pb-4 border-b border-border/50">
+            {positions.map((position) => (
+              <Button
+                key={position}
+                variant={positionFilter === position ? "default" : "outline"}
+                size="sm"
+                onClick={() => setPositionFilter(position)}
+                className="text-xs"
+              >
+                {position}
+              </Button>
+            ))}
+          </div>
+
+          {/* Scrollable User List */}
+          <div className="overflow-y-auto max-h-[50vh] space-y-2">
+            {filteredProfiles.map((profile) => (
               <div
                 key={profile.id}
-                className="flex items-center gap-2 px-4 py-2 cursor-pointer hover:bg-muted/50"
+                className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 cursor-pointer transition-colors"
                 onClick={() => toggleAssignee(profile.email)}
               >
-                <div
-                  className={`w-4 h-4 border rounded flex items-center justify-center ${
-                    selectedAssignees.includes(profile.email)
-                      ? "bg-primary border-primary"
-                      : "border-muted-foreground"
-                  }`}
-                >
-                  {selectedAssignees.includes(profile.email) && (
-                    <Check className="w-3 h-3 text-primary-foreground" />
-                  )}
-                </div>
+                <Checkbox
+                  checked={selectedAssignees.includes(profile.email)}
+                  onCheckedChange={() => toggleAssignee(profile.email)}
+                  onClick={(e) => e.stopPropagation()}
+                />
                 <div className="flex-1">
                   <div className="font-medium">{profile.full_name}</div>
                   <div className="text-xs text-muted-foreground">{profile.email}</div>
                   {profile.department && (
                     <div className="text-xs text-muted-foreground">{profile.department}</div>
                   )}
+                  {profile.position && (
+                    <Badge variant="secondary" className="text-xs mt-1">
+                      {profile.position}
+                    </Badge>
+                  )}
                 </div>
               </div>
             ))}
           </div>
-        </PopoverContent>
-      </Popover>
+
+          <div className="flex justify-end gap-2 pt-4 border-t border-border/50">
+            <Button variant="outline" onClick={() => setOpen(false)}>
+              Done
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {selectedAssignees.length > 0 && (
         <div className="flex flex-wrap gap-2">
