@@ -12,10 +12,10 @@ export const useRoutineTasks = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
+      // RLS policies now handle access control - no need to filter by user_id
       const { data, error } = await supabase
         .from("routine_tasks")
         .select("*")
-        .eq("user_id", user.id)
         .order("created_at", { ascending: false });
 
       if (error) throw error;
