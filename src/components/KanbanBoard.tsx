@@ -118,14 +118,14 @@ const KanbanBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange }
 
       <FilterBar filters={filters} onFiltersChange={onFiltersChange} profiles={profiles} />
 
-      <div className="flex-1 overflow-x-auto overflow-y-hidden custom-scrollbar p-3 md:p-6">
+      <div className="flex-1 overflow-y-auto mobile-scroll custom-scrollbar p-3 md:p-6 md:overflow-x-auto md:overflow-y-hidden">
         <ReminderBanner
           reminders={reminders}
           onCreate={createReminder}
           onUpdate={updateReminder}
           onDelete={deleteReminder}
         />
-        <div className="flex flex-col md:flex-row gap-4 md:gap-6 h-full">
+        <div className="flex flex-col md:flex-row gap-4 md:gap-6 min-h-full md:h-full">
           <KanbanColumn
             title="To Do"
             count={todoTasks.length}

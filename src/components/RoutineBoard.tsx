@@ -115,7 +115,7 @@ const RoutineBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange 
     };
 
     return (
-      <div className="flex-shrink-0 w-full md:w-80 flex flex-col animate-fade-in">
+      <div className="flex-shrink-0 w-full md:w-80 flex flex-col animate-fade-in mb-4 md:mb-0">
         <div className="flex items-center justify-between mb-4 px-2">
           <div className="flex items-center gap-2">
             <div className={`w-2 h-2 rounded-full ${colorClasses[color as keyof typeof colorClasses]}`}></div>
@@ -126,7 +126,7 @@ const RoutineBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange 
           </div>
         </div>
 
-        <div className="flex-1 space-y-3 overflow-y-auto custom-scrollbar pr-2">
+        <div className="space-y-3 md:flex-1 md:overflow-y-auto mobile-scroll custom-scrollbar pr-2">
           {columnTasks.map((task: RoutineTask) => (
             <RoutineTaskCard
               key={task.id}
@@ -198,14 +198,14 @@ const RoutineBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange 
 
       <FilterBar filters={filters} onFiltersChange={onFiltersChange} profiles={profiles} />
 
-      <div className="flex-1 overflow-x-auto overflow-y-hidden custom-scrollbar p-3 md:p-6">
+      <div className="flex-1 overflow-y-auto mobile-scroll custom-scrollbar p-3 md:p-6 md:overflow-x-auto md:overflow-y-hidden">
         <ReminderBanner
           reminders={reminders}
           onCreate={createReminder}
           onUpdate={updateReminder}
           onDelete={deleteReminder}
         />
-        <div className="flex flex-col md:flex-row gap-4 md:gap-6 h-full">
+        <div className="flex flex-col md:flex-row gap-4 md:gap-6 min-h-full md:h-full">
           <Column title="To Do" count={todoTasks.length} color="primary" tasks={todoTasks} />
           <Column title="In Progress" count={inProgressTasks.length} color="secondary" tasks={inProgressTasks} />
           <Column title="Done" count={doneTasks.length} color="success" tasks={doneTasks} />

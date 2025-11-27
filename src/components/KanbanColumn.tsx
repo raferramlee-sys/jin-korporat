@@ -32,7 +32,7 @@ const KanbanColumn = ({ title, count, color = "primary", tasks, onTaskClick, onA
   };
 
   return (
-    <div className="flex-shrink-0 w-full md:w-80 flex flex-col animate-fade-in">
+    <div className="flex-shrink-0 w-full md:w-80 flex flex-col animate-fade-in mb-4 md:mb-0">
       {/* Column Header */}
       <div className="flex items-center justify-between mb-4 px-2">
         <div className="flex items-center gap-2">
@@ -51,7 +51,7 @@ const KanbanColumn = ({ title, count, color = "primary", tasks, onTaskClick, onA
       </div>
 
       {/* Tasks */}
-      <div className="flex-1 space-y-3 overflow-y-auto custom-scrollbar pr-2">
+      <div className="space-y-3 md:flex-1 md:overflow-y-auto mobile-scroll custom-scrollbar pr-2">
         {tasks.map((task) => (
           <TaskCard 
             key={task.id} 

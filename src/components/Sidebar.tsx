@@ -38,8 +38,12 @@ const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
     { id: "projects", icon: FolderKanban, label: "Projects" },
     { id: "activity", icon: BarChart3, label: "Activity" },
     { id: "calendar", icon: Calendar, label: "Calendar" },
-    ...(isAdmin ? [{ id: "users", icon: Users, label: "Users" }] : []),
   ];
+
+  // Add Users menu only for admins
+  const fullMenuItems = isAdmin 
+    ? [...menuItems, { id: "users", icon: Users, label: "Users" }]
+    : menuItems;
 
   return (
     <div className="w-20 glass border-r border-border/50 flex flex-col items-center py-6 gap-6 animate-slide-in">
@@ -56,7 +60,7 @@ const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
 
       {/* Menu Items */}
       <nav className="flex-1 flex flex-col gap-2">
-        {menuItems.map((item) => {
+        {fullMenuItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
           
