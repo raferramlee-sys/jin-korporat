@@ -170,18 +170,25 @@ const TaskCard = ({
       )}
 
       {/* Progress Slider */}
-      <div className="mb-3 space-y-2" onClick={(e) => e.stopPropagation()}>
+      <div className="mb-3 space-y-2">
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span>Progress</span>
           <span>{progress}%</span>
         </div>
-        <Slider
-          value={[progress]}
-          onValueChange={handleProgressChange}
-          max={100}
-          step={5}
-          className="cursor-pointer pointer-events-auto"
-        />
+        <div 
+          onClick={(e) => e.stopPropagation()} 
+          onMouseDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+          className="py-1 relative z-10"
+        >
+          <Slider
+            value={[progress]}
+            onValueChange={handleProgressChange}
+            max={100}
+            step={5}
+            className="cursor-grab active:cursor-grabbing"
+          />
+        </div>
       </div>
 
       {/* Due Date */}
