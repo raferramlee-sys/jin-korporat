@@ -99,30 +99,33 @@ const KanbanBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange }
 
   return (
     <div className="flex-1 overflow-hidden flex flex-col">
-      <div className="flex items-center justify-between px-6 py-4 border-b border-border/50">
-        <h2 className="text-xl font-semibold">Project Management</h2>
-        <div className="flex gap-2">
-          <Button onClick={handleCopyAllTasks} variant="outline" size="sm">
+      <div className="flex items-center justify-between px-3 md:px-6 py-4 border-b border-border/50">
+        <h2 className="text-lg md:text-xl font-semibold">Project Management</h2>
+        <div className="flex gap-1 md:gap-2">
+          <Button onClick={handleCopyAllTasks} variant="outline" size="sm" className="hidden md:flex">
             <Copy className="w-4 h-4 mr-2" />
             Copy All Tasks
           </Button>
-          <Button onClick={onAddTask} className="glow">
-            <Plus className="w-4 h-4 mr-2" />
-            New Task
+          <Button onClick={handleCopyAllTasks} variant="outline" size="sm" className="md:hidden">
+            <Copy className="w-4 h-4" />
+          </Button>
+          <Button onClick={onAddTask} className="glow" size="sm">
+            <Plus className="w-4 h-4 md:mr-2" />
+            <span className="hidden md:inline">New Task</span>
           </Button>
         </div>
       </div>
 
       <FilterBar filters={filters} onFiltersChange={onFiltersChange} profiles={profiles} />
 
-      <div className="flex-1 overflow-x-auto overflow-y-hidden custom-scrollbar p-6">
+      <div className="flex-1 overflow-x-auto overflow-y-hidden custom-scrollbar p-3 md:p-6">
         <ReminderBanner
           reminders={reminders}
           onCreate={createReminder}
           onUpdate={updateReminder}
           onDelete={deleteReminder}
         />
-        <div className="flex gap-6 h-full">
+        <div className="flex flex-col md:flex-row gap-4 md:gap-6 h-full">
           <KanbanColumn
             title="To Do"
             count={todoTasks.length}
