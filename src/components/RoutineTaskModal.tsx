@@ -367,7 +367,7 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
               onValueChange={(value) => setFormData({ ...formData, progress: value[0] })}
               max={100}
               step={5}
-              className="cursor-pointer mt-2"
+              className="cursor-pointer pointer-events-auto mt-2"
             />
             <p className="text-xs text-muted-foreground mt-1">
               0% = To Do, 1-99% = In Progress, 100% = Done
