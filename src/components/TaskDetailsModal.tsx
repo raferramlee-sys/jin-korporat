@@ -8,6 +8,9 @@ import { Calendar, Users, Zap, TrendingUp, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { useTasks } from "@/hooks/useTasks";
 import { useRoutineTasks } from "@/hooks/useRoutineTasks";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "./ui/alert-dialog";
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 interface TaskDetailsModalProps {
   open: boolean;
@@ -28,6 +31,16 @@ const TaskDetailsModal = ({
 }: TaskDetailsModalProps) => {
   const { updateTask } = useTasks();
   const { updateTaskStatus } = useRoutineTasks();
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+
+  useEffect(() => {
+    const checkSuperAdmin = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      setIsSuperAdmin(user?.email === "rafekramlee@gmail.com");
+    };
+    checkSuperAdmin();
+  }, []);
 
   if (!task) return null;
 
@@ -204,18 +217,42 @@ const TaskDetailsModal = ({
         </div>
 
         <DialogFooter className="flex justify-between">
-          <Button variant="destructive" onClick={onDelete}>
-            <Trash2 className="w-4 h-4 mr-2" />
-            Delete
-          </Button>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={onEdit}>
-              Edit
+          {isSuperAdmin && (
+            <Button variant="destructive" onClick={() => setShowDeleteConfirm(true)}>
+              <Trash2 className="w-4 h-4 mr-2" />
+              Delete
             </Button>
+          )}
+          <div className="flex gap-2 ml-auto">
+            {isSuperAdmin && (
+              <Button variant="outline" onClick={onEdit}>
+                Edit
+              </Button>
+            )}
             <Button onClick={onClose}>Close</Button>
           </div>
         </DialogFooter>
       </DialogContent>
+
+      <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the task "{task.title}".
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => {
+              setShowDeleteConfirm(false);
+              onDelete();
+            }} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 };
