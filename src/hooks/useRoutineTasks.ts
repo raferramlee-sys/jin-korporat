@@ -124,6 +124,17 @@ export const useRoutineTasks = () => {
   useEffect(() => {
     fetchTasks();
 
+    // Listen for auth state changes - refetch when session is restored/user logs in
+    const { data: { subscription: authSubscription } } = supabase.auth.onAuthStateChange(
+      (event, session) => {
+        if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') {
+          if (session) {
+            fetchTasks();
+          }
+        }
+      }
+    );
+
     // Subscribe to real-time updates
     const channel = supabase
       .channel("routine_tasks_changes")
@@ -141,6 +152,7 @@ export const useRoutineTasks = () => {
       .subscribe();
 
     return () => {
+      authSubscription.unsubscribe();
       supabase.removeChannel(channel);
     };
   }, []);
