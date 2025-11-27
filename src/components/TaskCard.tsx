@@ -271,6 +271,10 @@ const TaskCard = ({
         taskType="project"
         currentProgress={progress}
         onSubmit={handleProgressUpdate}
+        taskTitle={title}
+        taskDescription={description}
+        taskPriority={priority}
+        taskDepartment={department}
       />
     </>
   );
