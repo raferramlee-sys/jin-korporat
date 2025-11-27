@@ -31,13 +31,13 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
     department: "",
     tags: "",
     progress: 0,
-    cycle_type: "",
-    cycle_config: {
-      reset_time: "08:00",
-      due_time: "17:00",
-      reset_day: 1,
-      due_day: 3,
-    },
+        cycle_type: "none",
+        cycle_config: {
+          reset_time: "08:00",
+          due_time: "17:00",
+          reset_day: 1,
+          due_day: 3,
+        },
   });
 
   useEffect(() => {
@@ -56,7 +56,7 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
         department: task.department || "",
         tags: Array.isArray(task.tags) ? task.tags.join(", ") : "",
         progress: task.progress || 0,
-        cycle_type: "",
+        cycle_type: "none",
         cycle_config: {
           reset_time: "08:00",
           due_time: "17:00",
@@ -80,7 +80,7 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
         department: "",
         tags: "",
         progress: 0,
-        cycle_type: "",
+        cycle_type: "none",
         cycle_config: {
           reset_time: "08:00",
           due_time: "17:00",
@@ -132,7 +132,7 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
       if (!user) throw new Error("Not authenticated");
 
       // If cycle type is selected, create as routine task
-      if (formData.cycle_type) {
+      if (formData.cycle_type && formData.cycle_type !== "none") {
         const now = new Date();
         const nextReset = new Date(now);
         const dueDate = new Date(now);
@@ -372,7 +372,7 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
                 <SelectValue placeholder="None (stay in Project Board)" />
               </SelectTrigger>
               <SelectContent className="bg-popover z-50">
-                <SelectItem value="">None (Project Task)</SelectItem>
+                <SelectItem value="none">None (Project Task)</SelectItem>
                 <SelectItem value="daily">Daily</SelectItem>
                 <SelectItem value="weekly">Weekly</SelectItem>
                 <SelectItem value="monthly">Monthly</SelectItem>
