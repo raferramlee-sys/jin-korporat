@@ -5,6 +5,8 @@ import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
 import { Label } from "./ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { Slider } from "./ui/slider";
+import { X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { addDays, addWeeks, addMonths, addYears, setHours, setMinutes, startOfDay } from "date-fns";
@@ -19,6 +21,7 @@ interface RoutineTaskModalProps {
 const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps) => {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
+  const [profiles, setProfiles] = useState<any[]>([]);
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -35,8 +38,14 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
     dueMonth: "1",
     dueMonthDate: "31",
     tags: "",
-    assignees: "",
+    assignees: [] as string[],
+    department: "",
+    progress: 0,
   });
+
+  useEffect(() => {
+    fetchProfiles();
+  }, []);
 
   useEffect(() => {
     if (task) {
@@ -57,10 +66,38 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
         dueMonth: config.due_month?.toString() || "1",
         dueMonthDate: config.due_month_date?.toString() || "31",
         tags: task.tags?.join(", ") || "",
-        assignees: task.assignees?.join(", ") || "",
+        assignees: task.assignees || [],
+        department: task.department || "",
+        progress: task.progress || 0,
+      });
+    } else {
+      setFormData({
+        title: "",
+        description: "",
+        priority: "medium",
+        cycleType: "daily",
+        resetTime: "08:00",
+        dueTime: "17:00",
+        resetDay: "1",
+        dueDay: "5",
+        resetDate: "1",
+        dueDate: "5",
+        resetMonth: "1",
+        resetMonthDate: "1",
+        dueMonth: "1",
+        dueMonthDate: "31",
+        tags: "",
+        assignees: [],
+        department: "",
+        progress: 0,
       });
     }
-  }, [task]);
+  }, [task, open]);
+
+  const fetchProfiles = async () => {
+    const { data } = await supabase.from("profiles").select("*");
+    setProfiles(data || []);
+  };
 
   const calculateNextDates = () => {
     const now = new Date();
@@ -139,7 +176,9 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
         next_reset_date: nextReset.toISOString(),
         due_date: dueDate.toISOString(),
         tags: formData.tags ? formData.tags.split(",").map(t => t.trim()) : [],
-        assignees: formData.assignees ? formData.assignees.split(",").map(a => a.trim()) : [],
+        assignees: formData.assignees,
+        department: formData.department,
+        progress: formData.progress,
       };
 
       if (task) {
@@ -170,6 +209,16 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleAddAssignee = (email: string) => {
+    if (!formData.assignees.includes(email)) {
+      setFormData({ ...formData, assignees: [...formData.assignees, email] });
+    }
+  };
+
+  const handleRemoveAssignee = (email: string) => {
+    setFormData({ ...formData, assignees: formData.assignees.filter(a => a !== email) });
   };
 
   return (
@@ -227,6 +276,29 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
                 </SelectContent>
               </Select>
             </div>
+          </div>
+
+          <div>
+            <Label>Department</Label>
+            <Input
+              value={formData.department}
+              onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+              placeholder="e.g., Account Receivable"
+            />
+          </div>
+
+          <div>
+            <Label>Progress: {formData.progress}%</Label>
+            <Slider
+              value={[formData.progress]}
+              onValueChange={(value) => setFormData({ ...formData, progress: value[0] })}
+              max={100}
+              step={5}
+              className="cursor-pointer mt-2"
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              0% = To Do, 1-99% = In Progress, 100% = Done
+            </p>
           </div>
 
           {/* Cycle Configuration */}
@@ -349,20 +421,43 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
           )}
 
           <div>
+            <Label>Assignees</Label>
+            <Select value="" onValueChange={handleAddAssignee}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select assignees" />
+              </SelectTrigger>
+              <SelectContent>
+                {profiles.map((profile) => (
+                  <SelectItem key={profile.id} value={profile.email}>
+                    {profile.full_name} ({profile.email})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {formData.assignees.length > 0 && (
+              <div className="flex flex-wrap gap-2 mt-2">
+                {formData.assignees.map((assignee) => (
+                  <div key={assignee} className="glass px-2 py-1 rounded-md text-xs flex items-center gap-1">
+                    {assignee}
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveAssignee(assignee)}
+                      className="ml-1 hover:text-red-500"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div>
             <Label>Tags (comma separated)</Label>
             <Input
               value={formData.tags}
               onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
               placeholder="urgent, important"
-            />
-          </div>
-
-          <div>
-            <Label>Assignees (comma separated)</Label>
-            <Input
-              value={formData.assignees}
-              onChange={(e) => setFormData({ ...formData, assignees: e.target.value })}
-              placeholder="John, Sarah"
             />
           </div>
         </div>

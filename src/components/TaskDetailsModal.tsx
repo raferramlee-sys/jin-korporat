@@ -2,8 +2,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { Slider } from "./ui/slider";
+import { Label } from "./ui/label";
 import { Calendar, Users, Zap, TrendingUp, Trash2 } from "lucide-react";
 import { format } from "date-fns";
+import { useTasks } from "@/hooks/useTasks";
+import { useRoutineTasks } from "@/hooks/useRoutineTasks";
 
 interface TaskDetailsModalProps {
   open: boolean;
@@ -22,7 +26,12 @@ const TaskDetailsModal = ({
   onDelete,
   onEdit,
 }: TaskDetailsModalProps) => {
+  const { updateTask } = useTasks();
+  const { updateTaskStatus } = useRoutineTasks();
+
   if (!task) return null;
+
+  const isRoutineTask = !!task.cycle_type;
 
   const priorityColors = {
     high: "text-red-400 bg-red-500/20",
@@ -35,6 +44,19 @@ const TaskDetailsModal = ({
     weekly: "bg-purple-500/20 text-purple-400",
     monthly: "bg-pink-500/20 text-pink-400",
     yearly: "bg-orange-500/20 text-orange-400",
+  };
+
+  const handleProgressChange = async (value: number[]) => {
+    const newProgress = value[0];
+    let newStatus = "todo";
+    if (newProgress > 0 && newProgress < 100) newStatus = "in_progress";
+    if (newProgress === 100) newStatus = "done";
+
+    if (isRoutineTask) {
+      await updateTaskStatus(task.id, newStatus as "todo" | "in_progress" | "done");
+    } else {
+      await updateTask(task.id, { progress: newProgress, status: newStatus });
+    }
   };
 
   return (
@@ -50,14 +72,18 @@ const TaskDetailsModal = ({
             <Badge className={`${priorityColors[task.priority]} text-xs`}>
               {task.priority}
             </Badge>
-            <Badge className={`${cycleColors[task.cycle_type]} text-xs font-medium`}>
-              <Zap className="w-3 h-3 mr-1" />
-              {task.cycle_type.charAt(0).toUpperCase() + task.cycle_type.slice(1)}
-            </Badge>
-            {task.streak > 0 && (
-              <Badge className="bg-orange-500/20 text-orange-400 text-xs">
-                🔥 {task.streak} streak
-              </Badge>
+            {isRoutineTask && (
+              <>
+                <Badge className={`${cycleColors[task.cycle_type]} text-xs font-medium`}>
+                  <Zap className="w-3 h-3 mr-1" />
+                  {task.cycle_type.charAt(0).toUpperCase() + task.cycle_type.slice(1)}
+                </Badge>
+                {task.streak > 0 && (
+                  <Badge className="bg-orange-500/20 text-orange-400 text-xs">
+                    🔥 {task.streak} streak
+                  </Badge>
+                )}
+              </>
             )}
           </div>
 
@@ -69,6 +95,29 @@ const TaskDetailsModal = ({
             </div>
           )}
 
+          {/* Department */}
+          {task.department && (
+            <div>
+              <h4 className="text-sm font-semibold mb-2">Department</h4>
+              <Badge className="bg-primary/20 text-primary">{task.department}</Badge>
+            </div>
+          )}
+
+          {/* Progress Slider */}
+          <div>
+            <Label className="text-sm font-semibold mb-2">Progress: {task.progress || 0}%</Label>
+            <Slider
+              value={[task.progress || 0]}
+              onValueChange={handleProgressChange}
+              max={100}
+              step={5}
+              className="cursor-pointer mt-2"
+            />
+            <p className="text-xs text-muted-foreground mt-2">
+              0% = To Do, 1-99% = In Progress, 100% = Done
+            </p>
+          </div>
+
           {/* Dates */}
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-sm">
@@ -77,12 +126,14 @@ const TaskDetailsModal = ({
                 Due: {format(new Date(task.due_date), "MMM dd, yyyy hh:mm a")}
               </span>
             </div>
-            <div className="flex items-center gap-2 text-sm">
-              <TrendingUp className="w-4 h-4 text-accent" />
-              <span className="text-accent">
-                Next reset: {format(new Date(task.next_reset_date), "MMM dd, yyyy hh:mm a")}
-              </span>
-            </div>
+            {isRoutineTask && (
+              <div className="flex items-center gap-2 text-sm">
+                <TrendingUp className="w-4 h-4 text-accent" />
+                <span className="text-accent">
+                  Next reset: {format(new Date(task.next_reset_date), "MMM dd, yyyy hh:mm a")}
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Status Selector */}
@@ -130,17 +181,19 @@ const TaskDetailsModal = ({
             </div>
           )}
 
-          {/* Stats */}
-          <div className="grid grid-cols-2 gap-4 pt-4 border-t border-border/30">
-            <div className="glass p-3 rounded-lg">
-              <div className="text-2xl font-bold text-primary">{task.total_completions || 0}</div>
-              <div className="text-xs text-muted-foreground">Total Completions</div>
+          {/* Stats for Routine Tasks */}
+          {isRoutineTask && (
+            <div className="grid grid-cols-2 gap-4 pt-4 border-t border-border/30">
+              <div className="glass p-3 rounded-lg">
+                <div className="text-2xl font-bold text-primary">{task.total_completions || 0}</div>
+                <div className="text-xs text-muted-foreground">Total Completions</div>
+              </div>
+              <div className="glass p-3 rounded-lg">
+                <div className="text-2xl font-bold text-orange-400">{task.streak || 0}</div>
+                <div className="text-xs text-muted-foreground">Current Streak</div>
+              </div>
             </div>
-            <div className="glass p-3 rounded-lg">
-              <div className="text-2xl font-bold text-orange-400">{task.streak || 0}</div>
-              <div className="text-xs text-muted-foreground">Current Streak</div>
-            </div>
-          </div>
+          )}
         </div>
 
         <DialogFooter className="flex justify-between">
