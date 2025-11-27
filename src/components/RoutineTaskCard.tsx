@@ -88,7 +88,7 @@ const RoutineTaskCard = ({
     if (newProgress > 0 && newProgress < 100) newStatus = "in_progress";
     if (newProgress === 100) newStatus = "done";
 
-    await updateTaskStatus(id, newStatus);
+    await updateTaskStatus(id, newStatus, newProgress);
   };
 
   const handleCopy = async (e: React.MouseEvent) => {
