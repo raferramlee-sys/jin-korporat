@@ -5,7 +5,6 @@ import { Button } from "./ui/button";
 import { format, differenceInDays, differenceInHours, differenceInMinutes } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { formatTaskForClipboard, copyToClipboard } from "@/utils/clipboardFormatter";
-import { useTasks } from "@/hooks/useTasks";
 import { cn } from "@/lib/utils";
 import { ProgressUpdateDialog } from "./ProgressUpdateDialog";
 import { useState } from "react";
@@ -23,6 +22,7 @@ interface TaskCardProps {
   tags?: string[];
   department?: string;
   onClick?: () => void;
+  onProgressUpdate?: (id: string, updates: any) => Promise<void>;
 }
 
 const TaskCard = ({
@@ -38,9 +38,9 @@ const TaskCard = ({
   tags = [],
   department,
   onClick,
+  onProgressUpdate,
 }: TaskCardProps) => {
   const { toast } = useToast();
-  const { updateTask } = useTasks();
   const [progressDialogOpen, setProgressDialogOpen] = useState(false);
 
   const priorityColors = {
@@ -74,12 +74,13 @@ const TaskCard = ({
   const isUrgent = timeUntilDue && (timeUntilDue.includes("h") || timeUntilDue.includes("m") || timeUntilDue === "Overdue");
 
   const handleProgressChange = async (value: number[]) => {
+    if (!onProgressUpdate) return;
     const newProgress = value[0];
     let newStatus = "todo";
     if (newProgress > 0 && newProgress < 100) newStatus = "in_progress";
     if (newProgress === 100) newStatus = "done";
 
-    await updateTask(id, { progress: newProgress, status: newStatus });
+    await onProgressUpdate(id, { progress: newProgress, status: newStatus });
   };
 
   const handleCopy = async (e: React.MouseEvent) => {
@@ -113,11 +114,12 @@ const TaskCard = ({
   };
 
   const handleProgressUpdate = async (newProgress: number) => {
+    if (!onProgressUpdate) return;
     let newStatus = "todo";
     if (newProgress > 0 && newProgress < 100) newStatus = "in_progress";
     if (newProgress === 100) newStatus = "done";
 
-    await updateTask(id, { progress: newProgress, status: newStatus });
+    await onProgressUpdate(id, { progress: newProgress, status: newStatus });
   };
 
   return (

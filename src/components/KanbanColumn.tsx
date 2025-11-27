@@ -22,9 +22,10 @@ interface KanbanColumnProps {
   tasks: Task[];
   onTaskClick: (task: Task) => void;
   onAddTask: () => void;
+  onProgressUpdate?: (id: string, updates: any) => Promise<void>;
 }
 
-const KanbanColumn = ({ title, count, color = "primary", tasks, onTaskClick, onAddTask }: KanbanColumnProps) => {
+const KanbanColumn = ({ title, count, color = "primary", tasks, onTaskClick, onAddTask, onProgressUpdate }: KanbanColumnProps) => {
   const colorClasses = {
     primary: "bg-primary/20 text-primary",
     secondary: "bg-secondary/20 text-secondary",
@@ -67,6 +68,7 @@ const KanbanColumn = ({ title, count, color = "primary", tasks, onTaskClick, onA
             tags={task.tags}
             department={task.department}
             onClick={() => onTaskClick(task)}
+            onProgressUpdate={onProgressUpdate}
           />
         ))}
       </div>

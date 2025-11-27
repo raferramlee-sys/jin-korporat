@@ -163,6 +163,7 @@ const Index = () => {
               }}
               filters={filters}
               onFiltersChange={setFilters}
+              onProgressUpdate={updateTask}
             />
           ) : (
             <RoutineBoard
@@ -175,6 +176,7 @@ const Index = () => {
               }}
               filters={filters}
               onFiltersChange={setFilters}
+              onProgressUpdate={updateTaskStatus}
             />
           )}
 
