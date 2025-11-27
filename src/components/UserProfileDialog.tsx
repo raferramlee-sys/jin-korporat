@@ -11,10 +11,9 @@ import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { User, Mail, Building2, Briefcase, Shield, LogOut, Save, KeyRound } from "lucide-react";
+import { User, Mail, Building2, Briefcase, Shield, LogOut, Save } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import PasswordChangeDialog from "./PasswordChangeDialog";
 
 interface UserProfileDialogProps {
   open: boolean;
@@ -24,7 +23,6 @@ interface UserProfileDialogProps {
 const UserProfileDialog = ({ open, onClose }: UserProfileDialogProps) => {
   const [userProfile, setUserProfile] = useState<any>(null);
   const [isEditing, setIsEditing] = useState(false);
-  const [showPasswordDialog, setShowPasswordDialog] = useState(false);
   const [loading, setLoading] = useState(true);
   const [formData, setFormData] = useState({
     full_name: "",
@@ -286,15 +284,6 @@ const UserProfileDialog = ({ open, onClose }: UserProfileDialogProps) => {
               >
                 Edit Profile
               </Button>
-              
-              <Button
-                variant="outline"
-                onClick={() => setShowPasswordDialog(true)}
-                className="w-full"
-              >
-                <KeyRound className="w-4 h-4 mr-2" />
-                Change Password
-              </Button>
             </div>
           )}
 
@@ -312,12 +301,6 @@ const UserProfileDialog = ({ open, onClose }: UserProfileDialogProps) => {
         </div>
         )}
       </DialogContent>
-      
-      {/* Password Change Dialog */}
-      <PasswordChangeDialog
-        open={showPasswordDialog}
-        onClose={() => setShowPasswordDialog(false)}
-      />
     </Dialog>
   );
 };
