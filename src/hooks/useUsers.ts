@@ -35,35 +35,34 @@ export const useUsers = () => {
     role: "admin" | "user";
   }) => {
     try {
-      // Generate a temporary UUID for the profile
-      // Note: In production, you'd create the auth user first via Supabase Auth
-      const tempId = crypto.randomUUID();
+      const { data: { session } } = await supabase.auth.getSession();
       
-      const { error: profileError } = await supabase
-        .from("profiles")
-        .insert({
-          id: tempId,
-          email: userData.email,
-          full_name: userData.full_name,
-          department: userData.department,
-          position: userData.position,
-        });
+      if (!session) {
+        throw new Error("Not authenticated");
+      }
 
-      if (profileError) throw profileError;
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/create-user`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(userData),
+        }
+      );
 
-      // Add user role
-      const { error: roleError } = await supabase
-        .from("user_roles")
-        .insert({
-          user_id: tempId,
-          role: userData.role,
-        });
+      const result = await response.json();
 
-      if (roleError) throw roleError;
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to create user");
+      }
 
       toast({
         title: "User created",
-        description: "User profile has been created successfully.",
+        description: `User created successfully. Temporary password: ${result.temporary_password}`,
+        duration: 10000,
       });
 
       fetchUsers();
