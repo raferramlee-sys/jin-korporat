@@ -83,15 +83,24 @@ export const useUsers = () => {
       department?: string;
       position?: string;
       email?: string;
+      role?: "admin" | "user";
     }
   ) => {
     try {
-      const { error } = await supabase
+      const { role, ...profileUpdates } = updates;
+      
+      // Update profile
+      const { error: profileError } = await supabase
         .from("profiles")
-        .update(updates)
+        .update(profileUpdates)
         .eq("id", userId);
 
-      if (error) throw error;
+      if (profileError) throw profileError;
+
+      // Update role if provided
+      if (role) {
+        await updateUserRole(userId, role);
+      }
 
       toast({
         title: "User updated",

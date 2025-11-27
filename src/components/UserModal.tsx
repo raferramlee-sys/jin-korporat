@@ -51,6 +51,7 @@ const UserModal = ({ open, onClose, user }: UserModalProps) => {
         email: formData.email,
         department: formData.department,
         position: formData.position,
+        role: formData.role,
       });
     } else {
       await createUser(formData);
@@ -118,25 +119,23 @@ const UserModal = ({ open, onClose, user }: UserModalProps) => {
             />
           </div>
 
-          {!user && (
-            <div className="space-y-2">
-              <Label htmlFor="role">Role</Label>
-              <Select
-                value={formData.role}
-                onValueChange={(value: "admin" | "user") =>
-                  setFormData({ ...formData, role: value })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="user">User</SelectItem>
-                  <SelectItem value="admin">Admin</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          )}
+          <div className="space-y-2">
+            <Label htmlFor="role">Role</Label>
+            <Select
+              value={formData.role}
+              onValueChange={(value: "admin" | "user") =>
+                setFormData({ ...formData, role: value })
+              }
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="user">User</SelectItem>
+                <SelectItem value="admin">Admin</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
