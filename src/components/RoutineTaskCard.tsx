@@ -7,7 +7,9 @@ import { useToast } from "@/hooks/use-toast";
 import { formatTaskForClipboard, copyToClipboard } from "@/utils/clipboardFormatter";
 import { cn } from "@/lib/utils";
 import { ProgressUpdateDialog } from "./ProgressUpdateDialog";
-import { useState } from "react";
+import { DueDateExtensionModal } from "./DueDateExtensionModal";
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 interface RoutineTaskCardProps {
   id: string;
@@ -24,7 +26,7 @@ interface RoutineTaskCardProps {
   totalCompletions?: number;
   department?: string;
   progress?: number;
-  onClick?: () => void;
+  onEdit?: () => void;
   onProgressUpdate?: (id: string, status: "todo" | "in_progress" | "done", progress: number) => Promise<void>;
 }
 
@@ -43,11 +45,29 @@ const RoutineTaskCard = ({
   totalCompletions = 0,
   department,
   progress = 0,
-  onClick,
+  onEdit,
   onProgressUpdate,
 }: RoutineTaskCardProps) => {
   const { toast } = useToast();
   const [progressDialogOpen, setProgressDialogOpen] = useState(false);
+  const [extensionModalOpen, setExtensionModalOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    const checkAdmin = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", user.id)
+          .eq("role", "admin")
+          .single();
+        setIsAdmin(!!data);
+      }
+    };
+    checkAdmin();
+  }, []);
 
   const priorityColors = {
     high: "border-red-500/50 bg-red-500/10",
@@ -84,16 +104,6 @@ const RoutineTaskCard = ({
 
   const timeUntilDue = getTimeUntilDue();
   const isUrgent = timeUntilDue && (timeUntilDue.includes("h") || timeUntilDue.includes("m") || timeUntilDue === "Overdue");
-
-  const handleProgressChange = async (value: number[]) => {
-    if (!onProgressUpdate) return;
-    const newProgress = value[0];
-    let newStatus: "todo" | "in_progress" | "done" = "todo";
-    if (newProgress > 0 && newProgress < 100) newStatus = "in_progress";
-    if (newProgress === 100) newStatus = "done";
-
-    await onProgressUpdate(id, newStatus, newProgress);
-  };
 
   const handleCopy = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -140,7 +150,7 @@ const RoutineTaskCard = ({
   return (
     <>
       <div
-        onClick={onClick}
+        onClick={() => setProgressDialogOpen(true)}
         className={cn(
           "glass card-glow p-4 rounded-xl hover:bg-card/80 transition-all cursor-pointer group animate-fade-in border-2",
           priorityColors[priority]
@@ -148,18 +158,20 @@ const RoutineTaskCard = ({
       >
         {/* Action Buttons */}
         <div className="flex justify-end gap-1 mb-2">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
-            onClick={(e) => {
-              e.stopPropagation();
-              setProgressDialogOpen(true);
-            }}
-            title="Quick progress update"
-          >
-            <Edit3 className="w-3.5 h-3.5" />
-          </Button>
+          {isAdmin && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+              onClick={(e) => {
+                e.stopPropagation();
+                onEdit?.();
+              }}
+              title="Edit task"
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="icon"
@@ -179,10 +191,15 @@ const RoutineTaskCard = ({
           </h4>
           {timeUntilDue && (
             <Badge 
+              onClick={(e) => {
+                e.stopPropagation();
+                setExtensionModalOpen(true);
+              }}
               className={cn(
-                "text-xs",
+                "text-xs cursor-pointer hover:opacity-80 transition-opacity",
                 isUrgent && "animate-pulse bg-red-500/20 text-red-400"
               )}
+              title="Click to request due date extension"
             >
               {isUrgent && <AlertCircle className="w-3 h-3 mr-1" />}
               {timeUntilDue}
@@ -230,17 +247,18 @@ const RoutineTaskCard = ({
           <span>{progress}%</span>
         </div>
         <div 
-          onClick={(e) => e.stopPropagation()} 
-          onMouseDown={(e) => e.stopPropagation()}
-          onTouchStart={(e) => e.stopPropagation()}
-          className="py-1 relative z-10"
+          onClick={(e) => {
+            e.stopPropagation();
+            setProgressDialogOpen(true);
+          }}
+          className="py-1 relative z-10 cursor-pointer"
+          title="Click to update progress with remark"
         >
           <Slider
             value={[progress]}
-            onValueChange={handleProgressChange}
             max={100}
             step={5}
-            className="cursor-grab active:cursor-grabbing"
+            className="pointer-events-none"
           />
         </div>
       </div>
@@ -301,6 +319,15 @@ const RoutineTaskCard = ({
         taskDescription={description}
         taskPriority={priority}
         taskDepartment={department}
+      />
+
+      <DueDateExtensionModal
+        open={extensionModalOpen}
+        onOpenChange={setExtensionModalOpen}
+        taskId={id}
+        taskType="routine"
+        taskTitle={title}
+        currentDueDate={dueDate}
       />
     </>
   );

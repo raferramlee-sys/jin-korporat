@@ -14,6 +14,54 @@ export type Database = {
   }
   public: {
     Tables: {
+      due_date_extension_requests: {
+        Row: {
+          created_at: string | null
+          current_due_date: string
+          id: string
+          reason: string
+          requested_by: string
+          requested_due_date: string
+          review_notes: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          task_id: string
+          task_type: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          current_due_date: string
+          id?: string
+          reason: string
+          requested_by: string
+          requested_due_date: string
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          task_id: string
+          task_type: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          current_due_date?: string
+          id?: string
+          reason?: string
+          requested_by?: string
+          requested_due_date?: string
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          task_id?: string
+          task_type?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       page_reminders: {
         Row: {
           created_at: string
