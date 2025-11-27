@@ -12,10 +12,12 @@ interface FilterBarProps {
   };
   onFiltersChange: (filters: any) => void;
   profiles: any[];
+  tasks: any[];
 }
 
-const FilterBar = ({ filters, onFiltersChange, profiles }: FilterBarProps) => {
-  const departments = Array.from(new Set(profiles.map(p => p.department).filter(Boolean)));
+const FilterBar = ({ filters, onFiltersChange, profiles, tasks }: FilterBarProps) => {
+  // Extract unique departments from tasks, not profiles
+  const departments = Array.from(new Set(tasks.map(t => t.department).filter(Boolean)));
   
   const clearFilters = () => {
     onFiltersChange({
