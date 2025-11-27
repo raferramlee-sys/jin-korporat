@@ -1,7 +1,6 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "./ui/dialog";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { Slider } from "./ui/slider";
 import { Label } from "./ui/label";
 import { Calendar, Users, Zap, TrendingUp, Trash2 } from "lucide-react";
@@ -154,21 +153,6 @@ const TaskDetailsModal = ({
                 </span>
               </div>
             )}
-          </div>
-
-          {/* Status Selector */}
-          <div>
-            <h4 className="text-sm font-semibold mb-2">Status</h4>
-            <Select value={task.status} onValueChange={onStatusChange}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todo">To Do</SelectItem>
-                <SelectItem value="in_progress">In Progress</SelectItem>
-                <SelectItem value="done">Done</SelectItem>
-              </SelectContent>
-            </Select>
           </div>
 
           {/* Tags */}
