@@ -16,6 +16,8 @@ interface ProjectTaskModalProps {
 
 const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps) => {
   const [profiles, setProfiles] = useState<any[]>([]);
+  const [departments, setDepartments] = useState<string[]>([]);
+  const [showDepartmentInput, setShowDepartmentInput] = useState(false);
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -45,6 +47,11 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
         tags: Array.isArray(task.tags) ? task.tags.join(", ") : "",
         progress: task.progress || 0,
       });
+      
+      // If department exists but not in the list, show custom input
+      if (task.department && !departments.includes(task.department)) {
+        setShowDepartmentInput(true);
+      }
     } else {
       setFormData({
         title: "",
@@ -57,12 +64,24 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
         tags: "",
         progress: 0,
       });
+      setShowDepartmentInput(false);
     }
-  }, [task, open]);
+  }, [task, open, departments]);
 
   const fetchProfiles = async () => {
     const { data } = await supabase.from("profiles").select("*");
     setProfiles(data || []);
+    
+    // Extract unique departments
+    const uniqueDepts = Array.from(
+      new Set(
+        (data || [])
+          .map(p => p.department)
+          .filter(Boolean)
+          .flatMap((dept: string) => dept.split(',').map(d => d.trim()))
+      )
+    ).sort();
+    setDepartments(uniqueDepts);
   };
 
   const handleQuickDueDate = (hours: number) => {
@@ -146,12 +165,56 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
 
             <div>
               <Label htmlFor="department">Department</Label>
-              <Input
-                id="department"
-                value={formData.department}
-                onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                placeholder="e.g., Account Receivable"
-              />
+              {!showDepartmentInput ? (
+                <div className="space-y-2">
+                  <Select
+                    value={formData.department}
+                    onValueChange={(value) => {
+                      if (value === "custom") {
+                        setShowDepartmentInput(true);
+                        setFormData({ ...formData, department: "" });
+                      } else {
+                        setFormData({ ...formData, department: value });
+                      }
+                    }}
+                  >
+                    <SelectTrigger className="bg-background">
+                      <SelectValue placeholder="Select department" />
+                    </SelectTrigger>
+                    <SelectContent className="bg-popover z-50">
+                      <SelectItem value="custom" className="text-primary font-medium">
+                        + Type Custom Department
+                      </SelectItem>
+                      {departments.map((dept) => (
+                        <SelectItem key={dept} value={dept}>
+                          {dept}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <Input
+                    id="department"
+                    value={formData.department}
+                    onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                    placeholder="Type department name"
+                    autoFocus
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setShowDepartmentInput(false);
+                      setFormData({ ...formData, department: "" });
+                    }}
+                  >
+                    Select from list instead
+                  </Button>
+                </div>
+              )}
             </div>
           </div>
 
