@@ -31,7 +31,7 @@ const KanbanColumn = ({ title, count, color = "primary", tasks, onTaskClick, onA
   };
 
   return (
-    <div className="flex-shrink-0 w-80 flex flex-col animate-fade-in">
+    <div className="flex-shrink-0 w-full md:w-80 flex flex-col animate-fade-in">
       {/* Column Header */}
       <div className="flex items-center justify-between mb-4 px-2">
         <div className="flex items-center gap-2">

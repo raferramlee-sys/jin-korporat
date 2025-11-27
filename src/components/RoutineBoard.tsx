@@ -115,7 +115,7 @@ const RoutineBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange 
     };
 
     return (
-      <div className="flex-shrink-0 w-80 flex flex-col animate-fade-in">
+      <div className="flex-shrink-0 w-full md:w-80 flex flex-col animate-fade-in">
         <div className="flex items-center justify-between mb-4 px-2">
           <div className="flex items-center gap-2">
             <div className={`w-2 h-2 rounded-full ${colorClasses[color as keyof typeof colorClasses]}`}></div>
@@ -152,39 +152,42 @@ const RoutineBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange 
 
   return (
     <div className="flex-1 overflow-hidden flex flex-col">
-      <div className="flex items-center justify-between px-6 py-4 border-b border-border/50">
-        <h2 className="text-xl font-semibold">Routine Tasks</h2>
-        <div className="flex gap-2">
-          <Button onClick={handleCopyAllTasks} variant="outline" size="sm">
+      <div className="flex items-center justify-between px-3 md:px-6 py-4 border-b border-border/50">
+        <h2 className="text-lg md:text-xl font-semibold">Routine Tasks</h2>
+        <div className="flex gap-1 md:gap-2">
+          <Button onClick={handleCopyAllTasks} variant="outline" size="sm" className="hidden md:flex">
             <Copy className="w-4 h-4 mr-2" />
             Copy All Tasks
           </Button>
-          <Button onClick={onAddTask} className="glow">
-            <Plus className="w-4 h-4 mr-2" />
-            New Routine Task
+          <Button onClick={handleCopyAllTasks} variant="outline" size="sm" className="md:hidden">
+            <Copy className="w-4 h-4" />
+          </Button>
+          <Button onClick={onAddTask} className="glow" size="sm">
+            <Plus className="w-4 h-4 md:mr-2" />
+            <span className="hidden md:inline">New Routine Task</span>
           </Button>
         </div>
       </div>
 
-      <div className="px-6 py-3 border-b border-border/50">
+      <div className="px-3 md:px-6 py-3 border-b border-border/50">
         <Tabs value={cycleFilter} onValueChange={(value) => setCycleFilter(value as CycleFilter)}>
-          <TabsList className="glass">
-            <TabsTrigger value="all" className="data-[state=active]:glow">
+          <TabsList className="glass w-full overflow-x-auto flex-wrap md:flex-nowrap justify-start">
+            <TabsTrigger value="all" className="data-[state=active]:glow text-xs md:text-sm">
               All
             </TabsTrigger>
-            <TabsTrigger value="daily" className="data-[state=active]:glow">
+            <TabsTrigger value="daily" className="data-[state=active]:glow text-xs md:text-sm">
               Daily
             </TabsTrigger>
-            <TabsTrigger value="weekly" className="data-[state=active]:glow">
+            <TabsTrigger value="weekly" className="data-[state=active]:glow text-xs md:text-sm">
               Weekly
             </TabsTrigger>
-            <TabsTrigger value="monthly" className="data-[state=active]:glow">
+            <TabsTrigger value="monthly" className="data-[state=active]:glow text-xs md:text-sm">
               Monthly
             </TabsTrigger>
-            <TabsTrigger value="quarterly" className="data-[state=active]:glow">
+            <TabsTrigger value="quarterly" className="data-[state=active]:glow text-xs md:text-sm">
               Quarterly
             </TabsTrigger>
-            <TabsTrigger value="yearly" className="data-[state=active]:glow">
+            <TabsTrigger value="yearly" className="data-[state=active]:glow text-xs md:text-sm">
               Yearly
             </TabsTrigger>
           </TabsList>
@@ -193,14 +196,14 @@ const RoutineBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange 
 
       <FilterBar filters={filters} onFiltersChange={onFiltersChange} profiles={profiles} />
 
-      <div className="flex-1 overflow-x-auto overflow-y-hidden custom-scrollbar p-6">
+      <div className="flex-1 overflow-x-auto overflow-y-hidden custom-scrollbar p-3 md:p-6">
         <ReminderBanner
           reminders={reminders}
           onCreate={createReminder}
           onUpdate={updateReminder}
           onDelete={deleteReminder}
         />
-        <div className="flex gap-6 h-full">
+        <div className="flex flex-col md:flex-row gap-4 md:gap-6 h-full">
           <Column title="To Do" count={todoTasks.length} color="primary" tasks={todoTasks} />
           <Column title="In Progress" count={inProgressTasks.length} color="secondary" tasks={inProgressTasks} />
           <Column title="Done" count={doneTasks.length} color="success" tasks={doneTasks} />
