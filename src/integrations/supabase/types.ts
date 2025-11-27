@@ -112,12 +112,14 @@ export type Database = {
           created_at: string | null
           cycle_config: Json
           cycle_type: Database["public"]["Enums"]["cycle_type"]
+          department: string | null
           description: string | null
           due_date: string
           id: string
           last_reset_date: string | null
           next_reset_date: string
           priority: Database["public"]["Enums"]["task_priority"] | null
+          progress: number | null
           status: Database["public"]["Enums"]["task_status"] | null
           streak: number | null
           tags: Json | null
@@ -131,12 +133,14 @@ export type Database = {
           created_at?: string | null
           cycle_config: Json
           cycle_type: Database["public"]["Enums"]["cycle_type"]
+          department?: string | null
           description?: string | null
           due_date: string
           id?: string
           last_reset_date?: string | null
           next_reset_date: string
           priority?: Database["public"]["Enums"]["task_priority"] | null
+          progress?: number | null
           status?: Database["public"]["Enums"]["task_status"] | null
           streak?: number | null
           tags?: Json | null
@@ -150,12 +154,14 @@ export type Database = {
           created_at?: string | null
           cycle_config?: Json
           cycle_type?: Database["public"]["Enums"]["cycle_type"]
+          department?: string | null
           description?: string | null
           due_date?: string
           id?: string
           last_reset_date?: string | null
           next_reset_date?: string
           priority?: Database["public"]["Enums"]["task_priority"] | null
+          progress?: number | null
           status?: Database["public"]["Enums"]["task_status"] | null
           streak?: number | null
           tags?: Json | null
@@ -172,6 +178,7 @@ export type Database = {
           attachments_count: number | null
           comments_count: number | null
           created_at: string | null
+          department: string | null
           description: string | null
           due_date: string | null
           id: string
@@ -188,6 +195,7 @@ export type Database = {
           attachments_count?: number | null
           comments_count?: number | null
           created_at?: string | null
+          department?: string | null
           description?: string | null
           due_date?: string | null
           id?: string
@@ -204,6 +212,7 @@ export type Database = {
           attachments_count?: number | null
           comments_count?: number | null
           created_at?: string | null
+          department?: string | null
           description?: string | null
           due_date?: string | null
           id?: string

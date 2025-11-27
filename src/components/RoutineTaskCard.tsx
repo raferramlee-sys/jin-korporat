@@ -1,10 +1,12 @@
-import { Calendar, Users, Zap, TrendingUp, Copy } from "lucide-react";
+import { Calendar, Users, Zap, TrendingUp, Copy, AlertCircle } from "lucide-react";
 import { Badge } from "./ui/badge";
-import { Progress } from "./ui/progress";
+import { Slider } from "./ui/slider";
 import { Button } from "./ui/button";
-import { format } from "date-fns";
+import { format, differenceInDays, differenceInHours, differenceInMinutes } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { formatTaskForClipboard, copyToClipboard } from "@/utils/clipboardFormatter";
+import { useRoutineTasks } from "@/hooks/useRoutineTasks";
+import { cn } from "@/lib/utils";
 
 interface RoutineTaskCardProps {
   id: string;
@@ -19,10 +21,13 @@ interface RoutineTaskCardProps {
   tags?: string[];
   streak?: number;
   totalCompletions?: number;
+  department?: string;
+  progress?: number;
   onClick?: () => void;
 }
 
 const RoutineTaskCard = ({
+  id,
   title,
   description,
   priority = "medium",
@@ -34,11 +39,20 @@ const RoutineTaskCard = ({
   tags = [],
   streak = 0,
   totalCompletions = 0,
+  department,
+  progress = 0,
   onClick,
 }: RoutineTaskCardProps) => {
   const { toast } = useToast();
+  const { updateTaskStatus } = useRoutineTasks();
 
   const priorityColors = {
+    high: "border-red-500/50 bg-red-500/10",
+    medium: "border-yellow-500/50 bg-yellow-500/10",
+    low: "border-green-500/50 bg-green-500/10",
+  };
+
+  const priorityBadgeColors = {
     high: "text-red-400 bg-red-500/20",
     medium: "text-yellow-400 bg-yellow-500/20",
     low: "text-green-400 bg-green-500/20",
@@ -50,6 +64,23 @@ const RoutineTaskCard = ({
     monthly: "bg-pink-500/20 text-pink-400",
     yearly: "bg-orange-500/20 text-orange-400",
   };
+
+  const getTimeUntilDue = () => {
+    const now = new Date();
+    const due = new Date(dueDate);
+    const days = differenceInDays(due, now);
+    const hours = differenceInHours(due, now);
+    const minutes = differenceInMinutes(due, now);
+
+    if (days > 3) return null;
+    if (days > 0) return `${days}d left`;
+    if (hours > 0) return `${hours}h left`;
+    if (minutes > 0) return `${minutes}m left`;
+    return "Overdue";
+  };
+
+  const timeUntilDue = getTimeUntilDue();
+  const isUrgent = timeUntilDue && (timeUntilDue.includes("h") || timeUntilDue.includes("m") || timeUntilDue === "Overdue");
 
   const handleCopy = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -65,6 +96,8 @@ const RoutineTaskCard = ({
       tags,
       streak,
       total_completions: totalCompletions,
+      department,
+      progress,
     };
     const text = formatTaskForClipboard(taskData, "routine");
     const success = await copyToClipboard(text);
@@ -85,7 +118,10 @@ const RoutineTaskCard = ({
   return (
     <div
       onClick={onClick}
-      className="glass card-glow p-4 rounded-xl hover:bg-card/80 transition-all cursor-pointer group animate-fade-in"
+      className={cn(
+        "glass card-glow p-4 rounded-xl hover:bg-card/80 transition-all cursor-pointer group animate-fade-in border-2",
+        priorityColors[priority]
+      )}
     >
       {/* Action Buttons */}
       <div className="flex justify-end mb-2">
@@ -102,10 +138,23 @@ const RoutineTaskCard = ({
 
       {/* Header */}
       <div className="flex items-start justify-between mb-3">
-        <h4 className="font-semibold text-foreground group-hover:text-primary transition-colors">
-          {title}
-        </h4>
-        <Badge className={`${priorityColors[priority]} text-xs`}>
+        <div className="flex-1">
+          <h4 className="font-semibold text-foreground group-hover:text-primary transition-colors mb-1">
+            {title}
+          </h4>
+          {timeUntilDue && (
+            <Badge 
+              className={cn(
+                "text-xs",
+                isUrgent && "animate-pulse bg-red-500/20 text-red-400"
+              )}
+            >
+              {isUrgent && <AlertCircle className="w-3 h-3 mr-1" />}
+              {timeUntilDue}
+            </Badge>
+          )}
+        </div>
+        <Badge className={`${priorityBadgeColors[priority]} text-xs ml-2`}>
           {priority}
         </Badge>
       </div>
@@ -115,6 +164,15 @@ const RoutineTaskCard = ({
         <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
           {description}
         </p>
+      )}
+
+      {/* Department */}
+      {department && (
+        <div className="flex items-center gap-2 mb-3">
+          <Badge className="bg-primary/20 text-primary text-xs">
+            {department}
+          </Badge>
+        </div>
       )}
 
       {/* Cycle Type Badge */}
@@ -128,6 +186,22 @@ const RoutineTaskCard = ({
             🔥 {streak} streak
           </Badge>
         )}
+      </div>
+
+      {/* Progress Slider */}
+      <div className="mb-3 space-y-2">
+        <div className="flex items-center justify-between text-xs text-muted-foreground">
+          <span>Progress</span>
+          <span>{progress}%</span>
+        </div>
+        <Slider
+          value={[progress]}
+          max={100}
+          step={5}
+          className="cursor-pointer"
+          onClick={(e) => e.stopPropagation()}
+          disabled
+        />
       </div>
 
       {/* Dates */}
