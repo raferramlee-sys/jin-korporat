@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "./ui/dialog";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -30,6 +30,11 @@ export const ProgressUpdateDialog = ({
   const [sliderProgress, setSliderProgress] = useState(currentProgress);
   const [showSlider, setShowSlider] = useState(false);
   const { toast } = useToast();
+
+  // Sync slider with current progress when dialog opens or progress changes
+  useEffect(() => {
+    setSliderProgress(currentProgress);
+  }, [currentProgress, open]);
 
   const handleProgressSubmit = () => {
     const value = parseInt(inputProgress);

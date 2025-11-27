@@ -196,7 +196,7 @@ const RoutineBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange 
         </Tabs>
       </div>
 
-      <FilterBar filters={filters} onFiltersChange={onFiltersChange} profiles={profiles} />
+      <FilterBar filters={filters} onFiltersChange={onFiltersChange} profiles={profiles} tasks={tasks} />
 
       <div className="flex-1 overflow-y-auto mobile-scroll custom-scrollbar p-3 md:p-6 md:overflow-x-auto md:overflow-y-hidden">
         <ReminderBanner
