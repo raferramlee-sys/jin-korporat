@@ -266,7 +266,13 @@ export type Database = {
     Enums: {
       app_role: "admin" | "user"
       cycle_type: "daily" | "weekly" | "monthly" | "yearly"
-      page_type: "projects" | "daily" | "weekly" | "monthly" | "yearly"
+      page_type:
+        | "projects"
+        | "daily"
+        | "weekly"
+        | "monthly"
+        | "yearly"
+        | "quarterly"
       task_priority: "high" | "medium" | "low"
       task_status: "todo" | "in_progress" | "done"
     }
@@ -398,7 +404,14 @@ export const Constants = {
     Enums: {
       app_role: ["admin", "user"],
       cycle_type: ["daily", "weekly", "monthly", "yearly"],
-      page_type: ["projects", "daily", "weekly", "monthly", "yearly"],
+      page_type: [
+        "projects",
+        "daily",
+        "weekly",
+        "monthly",
+        "yearly",
+        "quarterly",
+      ],
       task_priority: ["high", "medium", "low"],
       task_status: ["todo", "in_progress", "done"],
     },
