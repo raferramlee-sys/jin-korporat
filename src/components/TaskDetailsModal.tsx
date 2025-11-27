@@ -53,7 +53,7 @@ const TaskDetailsModal = ({
     if (newProgress === 100) newStatus = "done";
 
     if (isRoutineTask) {
-      await updateTaskStatus(task.id, newStatus as "todo" | "in_progress" | "done");
+      await updateTaskStatus(task.id, newStatus as "todo" | "in_progress" | "done", newProgress);
     } else {
       await updateTask(task.id, { progress: newProgress, status: newStatus });
     }

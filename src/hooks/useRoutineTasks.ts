@@ -31,11 +31,16 @@ export const useRoutineTasks = () => {
     }
   };
 
-  const updateTaskStatus = async (taskId: string, status: "todo" | "in_progress" | "done") => {
+  const updateTaskStatus = async (taskId: string, status: "todo" | "in_progress" | "done", progress?: number) => {
     try {
+      const updates: any = { status };
+      if (progress !== undefined) {
+        updates.progress = progress;
+      }
+
       const { error } = await supabase
         .from("routine_tasks")
-        .update({ status })
+        .update(updates)
         .eq("id", taskId);
 
       if (error) throw error;
