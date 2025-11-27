@@ -25,6 +25,7 @@ const UserProfileDialog = ({ open, onClose }: UserProfileDialogProps) => {
   const [userProfile, setUserProfile] = useState<any>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [showPasswordDialog, setShowPasswordDialog] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [formData, setFormData] = useState({
     full_name: "",
     email: "",
@@ -40,21 +41,34 @@ const UserProfileDialog = ({ open, onClose }: UserProfileDialogProps) => {
   }, [open]);
 
   const fetchUserProfile = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("*, user_roles(role)")
-        .eq("id", user.id)
-        .single();
-      
-      setUserProfile(profile);
-      setFormData({
-        full_name: profile?.full_name || "",
-        email: profile?.email || "",
-        department: profile?.department || "",
-        position: profile?.position || "",
+    try {
+      setLoading(true);
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data: profile, error } = await supabase
+          .from("profiles")
+          .select("*, user_roles(role)")
+          .eq("id", user.id)
+          .single();
+        
+        if (error) throw error;
+        
+        setUserProfile(profile);
+        setFormData({
+          full_name: profile?.full_name || "",
+          email: profile?.email || "",
+          department: profile?.department || "",
+          position: profile?.position || "",
+        });
+      }
+    } catch (error: any) {
+      toast({
+        title: "Error loading profile",
+        description: error.message,
+        variant: "destructive",
       });
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -116,8 +130,6 @@ const UserProfileDialog = ({ open, onClose }: UserProfileDialogProps) => {
       .slice(0, 2);
   };
 
-  if (!userProfile) return null;
-
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="glass max-w-md">
@@ -125,7 +137,19 @@ const UserProfileDialog = ({ open, onClose }: UserProfileDialogProps) => {
           <DialogTitle className="text-2xl">Profile & Settings</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-6">
+        {loading ? (
+          <div className="flex items-center justify-center py-12">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+          </div>
+        ) : !userProfile ? (
+          <div className="text-center py-12">
+            <p className="text-muted-foreground mb-4">Failed to load profile</p>
+            <Button onClick={fetchUserProfile} className="bg-gradient-primary">
+              Retry
+            </Button>
+          </div>
+        ) : (
+          <div className="space-y-6">
           {/* Profile Header */}
           <div className="flex flex-col items-center space-y-4">
             <Avatar className="h-24 w-24 border-4 border-primary/30">
@@ -286,6 +310,7 @@ const UserProfileDialog = ({ open, onClose }: UserProfileDialogProps) => {
             Log Out
           </Button>
         </div>
+        )}
       </DialogContent>
       
       {/* Password Change Dialog */}
