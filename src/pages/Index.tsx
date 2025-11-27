@@ -86,6 +86,7 @@ const Index = () => {
       } else {
         deleteProjectTask(selectedTask.id);
       }
+      // Close modal immediately for better UX
       setShowDetailsModal(false);
       setSelectedTask(null);
     }
