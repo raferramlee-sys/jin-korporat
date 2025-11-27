@@ -24,7 +24,7 @@ const Index = () => {
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [selectedTask, setSelectedTask] = useState<any>(null);
   const [editingRoutineTask, setEditingRoutineTask] = useState<any>(null);
-  const [showRightSidebar, setShowRightSidebar] = useState(true);
+  const [showRightSidebar, setShowRightSidebar] = useState(false);
   const [filters, setFilters] = useState({
     department: 'all',
     assignee: 'all',
