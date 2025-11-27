@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
 import { supabase } from "@/integrations/supabase/client";
 import AssigneesMultiSelect from "./AssigneesMultiSelect";
 import { useToast } from "@/hooks/use-toast";
@@ -398,6 +399,20 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
               </div>
             </div>
           )}
+
+          <div>
+            <Label>Progress: {formData.progress}%</Label>
+            <Slider
+              value={[formData.progress]}
+              onValueChange={(value) => setFormData({ ...formData, progress: value[0] })}
+              max={100}
+              step={5}
+              className="cursor-pointer pointer-events-auto mt-2"
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              0% = To Do, 1-99% = In Progress, 100% = Done
+            </p>
+          </div>
 
           <div>
             <Label htmlFor="tags">Tags (comma-separated)</Label>

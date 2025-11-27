@@ -30,6 +30,14 @@ const UserManagement = () => {
   const [showBulkImport, setShowBulkImport] = useState(false);
   const [editingUser, setEditingUser] = useState<any>(null);
   const [deletingUser, setDeletingUser] = useState<any>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+
+  // Calculate pagination
+  const totalPages = Math.ceil(users.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedUsers = users.slice(startIndex, endIndex);
 
   const handleEdit = (user: any) => {
     setEditingUser(user);
@@ -93,7 +101,8 @@ const UserManagement = () => {
 
       {/* Users Table */}
       <div className="glass rounded-xl border border-border/50 overflow-hidden">
-        <Table>
+        <div className="overflow-y-auto max-h-[calc(100vh-280px)]">
+          <Table>
           <TableHeader>
             <TableRow>
               <TableHead className="w-[250px]">Name</TableHead>
@@ -112,7 +121,7 @@ const UserManagement = () => {
                 </TableCell>
               </TableRow>
             ) : (
-              users.map((user) => {
+              paginatedUsers.map((user) => {
                 const role = user.user_roles?.[0]?.role || "user";
                 return (
                   <TableRow key={user.id}>
@@ -194,6 +203,45 @@ const UserManagement = () => {
             )}
           </TableBody>
         </Table>
+        </div>
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between px-6 py-4 border-t border-border/50">
+            <div className="text-sm text-muted-foreground">
+              Showing {startIndex + 1}-{Math.min(endIndex, users.length)} of {users.length} users
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                disabled={currentPage === 1}
+              >
+                Previous
+              </Button>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                <Button
+                  key={page}
+                  variant={currentPage === page ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setCurrentPage(page)}
+                  className="w-10"
+                >
+                  {page}
+                </Button>
+              ))}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                disabled={currentPage === totalPages}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* User Modal */}
