@@ -104,15 +104,22 @@ const TaskDetailsModal = ({
           )}
 
           {/* Progress Slider */}
-          <div onClick={(e) => e.stopPropagation()}>
+          <div className="relative z-10">
             <Label className="text-sm font-semibold mb-2">Progress: {task.progress || 0}%</Label>
-            <Slider
-              value={[task.progress || 0]}
-              onValueChange={handleProgressChange}
-              max={100}
-              step={5}
-              className="cursor-pointer pointer-events-auto mt-2"
-            />
+            <div 
+              onClick={(e) => e.stopPropagation()} 
+              onMouseDown={(e) => e.stopPropagation()}
+              onTouchStart={(e) => e.stopPropagation()}
+              className="py-2"
+            >
+              <Slider
+                value={[task.progress || 0]}
+                onValueChange={handleProgressChange}
+                max={100}
+                step={5}
+                className="cursor-grab active:cursor-grabbing"
+              />
+            </div>
             <p className="text-xs text-muted-foreground mt-2">
               0% = To Do, 1-99% = In Progress, 100% = Done
             </p>
