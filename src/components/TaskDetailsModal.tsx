@@ -244,10 +244,14 @@ const TaskDetailsModal = ({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => {
-              setShowDeleteConfirm(false);
-              onDelete();
-            }} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            <AlertDialogAction 
+              onClick={() => {
+                setShowDeleteConfirm(false);
+                onClose(); // Close details modal first
+                onDelete(); // Then delete
+              }} 
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>

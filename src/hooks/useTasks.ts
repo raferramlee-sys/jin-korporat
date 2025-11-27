@@ -59,19 +59,31 @@ export const useTasks = () => {
 
   const updateTask = async (taskId: string, updates: any) => {
     try {
+      // Optimistic update for progress changes
+      if ('progress' in updates) {
+        setTasks(prevTasks => prevTasks.map(t => 
+          t.id === taskId ? { ...t, ...updates } : t
+        ));
+      }
+
       const { error } = await supabase
         .from("tasks")
         .update(updates)
         .eq("id", taskId);
 
-      if (error) throw error;
+      if (error) {
+        // Rollback on error
+        fetchTasks();
+        throw error;
+      }
 
-      toast({
-        title: "Task updated",
-        description: "Your task has been updated successfully.",
-      });
-
-      fetchTasks();
+      // Only show toast for non-progress updates to reduce UI noise
+      if (!('progress' in updates && Object.keys(updates).length === 2)) {
+        toast({
+          title: "Task updated",
+          description: "Your task has been updated successfully.",
+        });
+      }
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -83,16 +95,21 @@ export const useTasks = () => {
 
   const deleteTask = async (taskId: string) => {
     try {
+      // Optimistic update - remove from UI immediately
+      setTasks(prevTasks => prevTasks.filter(t => t.id !== taskId));
+
       const { error } = await supabase.from("tasks").delete().eq("id", taskId);
 
-      if (error) throw error;
+      if (error) {
+        // Rollback on error
+        fetchTasks();
+        throw error;
+      }
 
       toast({
         title: "Task deleted",
         description: "Your task has been deleted successfully.",
       });
-
-      fetchTasks();
     } catch (error: any) {
       toast({
         variant: "destructive",

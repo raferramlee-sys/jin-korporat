@@ -38,12 +38,21 @@ export const useRoutineTasks = () => {
         updates.progress = progress;
       }
 
+      // Optimistic update
+      setTasks(prevTasks => prevTasks.map(t => 
+        t.id === taskId ? { ...t, ...updates } : t
+      ));
+
       const { error } = await supabase
         .from("routine_tasks")
         .update(updates)
         .eq("id", taskId);
 
-      if (error) throw error;
+      if (error) {
+        // Rollback on error
+        fetchTasks();
+        throw error;
+      }
 
       // If marked as done, record in history
       if (status === "done") {
@@ -66,11 +75,13 @@ export const useRoutineTasks = () => {
         }
       }
 
-      fetchTasks();
-      toast({
-        title: "Success",
-        description: "Task status updated",
-      });
+      // Only show toast for status changes, not progress slider moves
+      if (progress === undefined) {
+        toast({
+          title: "Success",
+          description: "Task status updated",
+        });
+      }
     } catch (error: any) {
       toast({
         title: "Error",
@@ -82,13 +93,20 @@ export const useRoutineTasks = () => {
 
   const deleteTask = async (taskId: string) => {
     try {
+      // Optimistic update - remove from UI immediately
+      setTasks(prevTasks => prevTasks.filter(t => t.id !== taskId));
+
       const { error } = await supabase
         .from("routine_tasks")
         .delete()
         .eq("id", taskId);
 
-      if (error) throw error;
-      fetchTasks();
+      if (error) {
+        // Rollback on error
+        fetchTasks();
+        throw error;
+      }
+
       toast({
         title: "Success",
         description: "Task deleted",
