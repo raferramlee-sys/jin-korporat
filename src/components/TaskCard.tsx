@@ -1,13 +1,15 @@
-import { Clock, Paperclip, MessageSquare, MoreVertical, Copy, PlayCircle, CheckCircle } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { Button } from "@/components/ui/button";
+import { Calendar, Users, Paperclip, MessageSquare, Copy, AlertCircle } from "lucide-react";
+import { Badge } from "./ui/badge";
+import { Slider } from "./ui/slider";
+import { Button } from "./ui/button";
+import { format, differenceInDays, differenceInHours, differenceInMinutes } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { formatTaskForClipboard, copyToClipboard } from "@/utils/clipboardFormatter";
+import { useTasks } from "@/hooks/useTasks";
+import { cn } from "@/lib/utils";
 
 interface TaskCardProps {
-  id?: string;
+  id: string;
   title: string;
   description?: string;
   priority?: "high" | "medium" | "low";
@@ -17,31 +19,64 @@ interface TaskCardProps {
   attachments?: number;
   comments?: number;
   tags?: string[];
-  status?: string;
+  department?: string;
   onClick?: () => void;
-  onStatusChange?: (status: string) => void;
 }
 
 const TaskCard = ({
+  id,
   title,
   description,
   priority = "medium",
   dueDate,
-  progress,
+  progress = 0,
   assignees = [],
-  attachments,
-  comments,
+  attachments = 0,
+  comments = 0,
   tags = [],
-  status = "todo",
+  department,
   onClick,
-  onStatusChange,
 }: TaskCardProps) => {
   const { toast } = useToast();
+  const { updateTask } = useTasks();
 
   const priorityColors = {
-    high: "bg-destructive/20 text-destructive border-destructive/30",
-    medium: "bg-secondary/20 text-secondary border-secondary/30",
-    low: "bg-muted text-muted-foreground border-border",
+    high: "border-red-500/50 bg-red-500/10",
+    medium: "border-yellow-500/50 bg-yellow-500/10",
+    low: "border-green-500/50 bg-green-500/10",
+  };
+
+  const priorityBadgeColors = {
+    high: "text-red-400 bg-red-500/20",
+    medium: "text-yellow-400 bg-yellow-500/20",
+    low: "text-green-400 bg-green-500/20",
+  };
+
+  const getTimeUntilDue = () => {
+    if (!dueDate) return null;
+    const now = new Date();
+    const due = new Date(dueDate);
+    const days = differenceInDays(due, now);
+    const hours = differenceInHours(due, now);
+    const minutes = differenceInMinutes(due, now);
+
+    if (days > 3) return null;
+    if (days > 0) return `${days}d left`;
+    if (hours > 0) return `${hours}h left`;
+    if (minutes > 0) return `${minutes}m left`;
+    return "Overdue";
+  };
+
+  const timeUntilDue = getTimeUntilDue();
+  const isUrgent = timeUntilDue && (timeUntilDue.includes("h") || timeUntilDue.includes("m") || timeUntilDue === "Overdue");
+
+  const handleProgressChange = async (value: number[]) => {
+    const newProgress = value[0];
+    let newStatus = "todo";
+    if (newProgress > 0 && newProgress < 100) newStatus = "in_progress";
+    if (newProgress === 100) newStatus = "done";
+
+    await updateTask(id, { progress: newProgress, status: newStatus });
   };
 
   const handleCopy = async (e: React.MouseEvent) => {
@@ -56,7 +91,7 @@ const TaskCard = ({
       attachments_count: attachments,
       comments_count: comments,
       tags,
-      status,
+      department,
     };
     const text = formatTaskForClipboard(taskData, "project");
     const success = await copyToClipboard(text);
@@ -74,20 +109,16 @@ const TaskCard = ({
     }
   };
 
-  const handleStatusChange = (e: React.MouseEvent, newStatus: string) => {
-    e.stopPropagation();
-    if (onStatusChange) {
-      onStatusChange(newStatus);
-    }
-  };
-
   return (
-    <div 
-      className="glass rounded-xl p-4 hover:shadow-card-glow transition-all duration-300 cursor-pointer group animate-fade-in border-l-4 border-l-primary/50"
+    <div
       onClick={onClick}
+      className={cn(
+        "glass card-glow p-4 rounded-xl hover:bg-card/80 transition-all cursor-pointer group animate-fade-in border-2",
+        priorityColors[priority]
+      )}
     >
       {/* Action Buttons */}
-      <div className="flex justify-end gap-1 mb-2">
+      <div className="flex justify-end mb-2">
         <Button
           variant="ghost"
           size="icon"
@@ -97,116 +128,107 @@ const TaskCard = ({
         >
           <Copy className="w-3.5 h-3.5" />
         </Button>
-        {status === "todo" && onStatusChange && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
-            onClick={(e) => handleStatusChange(e, "in_progress")}
-            title="Start task"
-          >
-            <PlayCircle className="w-3.5 h-3.5" />
-          </Button>
-        )}
-        {status === "in_progress" && onStatusChange && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
-            onClick={(e) => handleStatusChange(e, "done")}
-            title="Complete task"
-          >
-            <CheckCircle className="w-3.5 h-3.5" />
-          </Button>
-        )}
       </div>
 
       {/* Header */}
       <div className="flex items-start justify-between mb-3">
         <div className="flex-1">
-          <h3 className="font-semibold text-foreground mb-1 group-hover:text-primary transition-colors">
+          <h4 className="font-semibold text-foreground group-hover:text-primary transition-colors mb-1">
             {title}
-          </h3>
-          {description && (
-            <p className="text-sm text-muted-foreground line-clamp-2">{description}</p>
+          </h4>
+          {timeUntilDue && (
+            <Badge 
+              className={cn(
+                "text-xs",
+                isUrgent && "animate-pulse bg-red-500/20 text-red-400"
+              )}
+            >
+              {isUrgent && <AlertCircle className="w-3 h-3 mr-1" />}
+              {timeUntilDue}
+            </Badge>
           )}
         </div>
-        <button className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-muted rounded-lg">
-          <MoreVertical className="w-4 h-4" />
-        </button>
+        <Badge className={`${priorityBadgeColors[priority]} text-xs ml-2`}>
+          {priority}
+        </Badge>
       </div>
+
+      {/* Description */}
+      {description && (
+        <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
+          {description}
+        </p>
+      )}
+
+      {/* Department */}
+      {department && (
+        <div className="flex items-center gap-2 mb-3">
+          <Badge className="bg-primary/20 text-primary text-xs">
+            {department}
+          </Badge>
+        </div>
+      )}
+
+      {/* Progress Slider */}
+      <div className="mb-3 space-y-2">
+        <div className="flex items-center justify-between text-xs text-muted-foreground">
+          <span>Progress</span>
+          <span>{progress}%</span>
+        </div>
+        <Slider
+          value={[progress]}
+          onValueChange={handleProgressChange}
+          max={100}
+          step={5}
+          className="cursor-pointer"
+          onClick={(e) => e.stopPropagation()}
+        />
+      </div>
+
+      {/* Due Date */}
+      {dueDate && (
+        <div className="flex items-center gap-2 text-xs text-muted-foreground mb-3">
+          <Calendar className="w-3 h-3" />
+          <span>{format(new Date(dueDate), "MMM dd, hh:mm a")}</span>
+        </div>
+      )}
 
       {/* Tags */}
       {tags.length > 0 && (
-        <div className="flex flex-wrap gap-2 mb-3">
+        <div className="flex flex-wrap gap-1 mb-3">
           {tags.map((tag, index) => (
-            <Badge key={index} variant="secondary" className="text-xs">
+            <span
+              key={index}
+              className="px-2 py-1 rounded-md text-xs bg-primary/20 text-primary"
+            >
               {tag}
-            </Badge>
+            </span>
           ))}
         </div>
       )}
 
-      {/* Progress */}
-      {progress !== undefined && (
-        <div className="mb-3">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs text-muted-foreground">Progress</span>
-            <span className="text-xs font-medium text-primary">{progress}%</span>
-          </div>
-          <Progress value={progress} className="h-2" />
-        </div>
-      )}
-
       {/* Footer */}
-      <div className="flex items-center justify-between pt-3 border-t border-border/50">
+      <div className="flex items-center justify-between pt-3 border-t border-border/30">
+        <div className="flex items-center gap-1">
+          <Users className="w-4 h-4 text-muted-foreground" />
+          <span className="text-xs text-muted-foreground">
+            {assignees.length > 0 ? assignees.join(", ") : "Unassigned"}
+          </span>
+        </div>
         <div className="flex items-center gap-3">
-          {/* Priority Badge */}
-          <Badge className={priorityColors[priority]} variant="outline">
-            {priority}
-          </Badge>
-
-          {/* Due Date */}
-          {dueDate && (
-            <div className="flex items-center gap-1 text-xs text-muted-foreground">
-              <Clock className="w-3 h-3" />
-              <span>{dueDate}</span>
+          {attachments > 0 && (
+            <div className="flex items-center gap-1">
+              <Paperclip className="w-3 h-3 text-muted-foreground" />
+              <span className="text-xs text-muted-foreground">{attachments}</span>
             </div>
           )}
-
-          {/* Attachments */}
-          {attachments && attachments > 0 && (
-            <div className="flex items-center gap-1 text-xs text-muted-foreground">
-              <Paperclip className="w-3 h-3" />
-              <span>{attachments}</span>
-            </div>
-          )}
-
-          {/* Comments */}
-          {comments && comments > 0 && (
-            <div className="flex items-center gap-1 text-xs text-muted-foreground">
-              <MessageSquare className="w-3 h-3" />
-              <span>{comments}</span>
+          {comments > 0 && (
+            <div className="flex items-center gap-1">
+              <MessageSquare className="w-3 h-3 text-muted-foreground" />
+              <span className="text-xs text-muted-foreground">{comments}</span>
             </div>
           )}
         </div>
-
-        {/* Assignees */}
-        {assignees.length > 0 && (
-          <div className="flex -space-x-2">
-            {assignees.slice(0, 3).map((assignee, index) => (
-              <Avatar key={index} className="w-7 h-7 border-2 border-background">
-                <AvatarImage src={`https://i.pravatar.cc/150?img=${index + 10}`} />
-                <AvatarFallback className="text-xs">{assignee.slice(0, 2)}</AvatarFallback>
-              </Avatar>
-            ))}
-            {assignees.length > 3 && (
-              <div className="w-7 h-7 rounded-full bg-muted border-2 border-background flex items-center justify-center text-xs font-medium">
-                +{assignees.length - 3}
-              </div>
-            )}
-          </div>
-        )}
       </div>
     </div>
   );

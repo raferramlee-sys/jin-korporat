@@ -1,0 +1,156 @@
+import { Plus, Copy } from "lucide-react";
+import { useState, useEffect } from "react";
+import KanbanColumn from "./KanbanColumn";
+import ReminderBanner from "./ReminderBanner";
+import FilterBar from "./FilterBar";
+import { Button } from "./ui/button";
+import { useReminders } from "@/hooks/useReminders";
+import { useToast } from "@/hooks/use-toast";
+import { formatAllTasksForClipboard, copyToClipboard } from "@/utils/clipboardFormatter";
+import { supabase } from "@/integrations/supabase/client";
+
+interface Task {
+  id: string;
+  title: string;
+  description?: string;
+  priority?: "high" | "medium" | "low";
+  status?: "todo" | "in_progress" | "done";
+  due_date?: string;
+  progress?: number;
+  assignees?: string[];
+  department?: string;
+  tags?: string[];
+  created_at?: string;
+}
+
+interface KanbanBoardProps {
+  tasks: Task[];
+  onTaskClick: (task: Task) => void;
+  onAddTask: () => void;
+  filters: any;
+  onFiltersChange: (filters: any) => void;
+}
+
+const KanbanBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange }: KanbanBoardProps) => {
+  const { toast } = useToast();
+  const { reminders, createReminder, updateReminder, deleteReminder } = useReminders("projects");
+  const [profiles, setProfiles] = useState<any[]>([]);
+
+  useEffect(() => {
+    fetchProfiles();
+  }, []);
+
+  const fetchProfiles = async () => {
+    const { data } = await supabase.from("profiles").select("*");
+    setProfiles(data || []);
+  };
+
+  const filterTasks = (taskList: Task[]) => {
+    return taskList.filter(task => {
+      if (filters.department && task.department !== filters.department) return false;
+      if (filters.assignee && !task.assignees?.includes(filters.assignee)) return false;
+      
+      if (filters.createdDate && task.created_at) {
+        const created = new Date(task.created_at);
+        const now = new Date();
+        if (filters.createdDate === 'today') {
+          if (created.toDateString() !== now.toDateString()) return false;
+        } else if (filters.createdDate === 'week') {
+          const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+          if (created < weekAgo) return false;
+        } else if (filters.createdDate === 'month') {
+          const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+          if (created < monthAgo) return false;
+        }
+      }
+
+      if (filters.nearDueDate && task.due_date) {
+        const due = new Date(task.due_date);
+        const now = new Date();
+        const daysDiff = (due.getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
+        if (daysDiff > 3 || daysDiff < 0) return false;
+      }
+
+      return true;
+    });
+  };
+
+  const filteredTasks = filterTasks(tasks);
+  const todoTasks = filteredTasks.filter((t) => t.status === "todo" || t.progress === 0);
+  const inProgressTasks = filteredTasks.filter((t) => t.status === "in_progress" || (t.progress! > 0 && t.progress! < 100));
+  const doneTasks = filteredTasks.filter((t) => t.status === "done" || t.progress === 100);
+
+  const handleCopyAllTasks = async () => {
+    const text = formatAllTasksForClipboard(filteredTasks, "project", "Project Management");
+    const success = await copyToClipboard(text);
+    if (success) {
+      toast({
+        title: "Copied to clipboard",
+        description: "All tasks copied successfully.",
+      });
+    } else {
+      toast({
+        variant: "destructive",
+        title: "Copy failed",
+        description: "Failed to copy to clipboard.",
+      });
+    }
+  };
+
+  return (
+    <div className="flex-1 overflow-hidden flex flex-col">
+      <div className="flex items-center justify-between px-6 py-4 border-b border-border/50">
+        <h2 className="text-xl font-semibold">Project Management</h2>
+        <div className="flex gap-2">
+          <Button onClick={handleCopyAllTasks} variant="outline" size="sm">
+            <Copy className="w-4 h-4 mr-2" />
+            Copy All Tasks
+          </Button>
+          <Button onClick={onAddTask} className="glow">
+            <Plus className="w-4 h-4 mr-2" />
+            New Task
+          </Button>
+        </div>
+      </div>
+
+      <FilterBar filters={filters} onFiltersChange={onFiltersChange} profiles={profiles} />
+
+      <div className="flex-1 overflow-x-auto overflow-y-hidden custom-scrollbar p-6">
+        <ReminderBanner
+          reminders={reminders}
+          onCreate={createReminder}
+          onUpdate={updateReminder}
+          onDelete={deleteReminder}
+        />
+        <div className="flex gap-6 h-full">
+          <KanbanColumn
+            title="To Do"
+            count={todoTasks.length}
+            color="primary"
+            tasks={todoTasks}
+            onTaskClick={onTaskClick}
+            onAddTask={onAddTask}
+          />
+          <KanbanColumn
+            title="In Progress"
+            count={inProgressTasks.length}
+            color="secondary"
+            tasks={inProgressTasks}
+            onTaskClick={onTaskClick}
+            onAddTask={onAddTask}
+          />
+          <KanbanColumn
+            title="Done"
+            count={doneTasks.length}
+            color="success"
+            tasks={doneTasks}
+            onTaskClick={onTaskClick}
+            onAddTask={onAddTask}
+          />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default KanbanBoard;

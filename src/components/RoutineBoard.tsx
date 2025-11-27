@@ -1,12 +1,14 @@
 import { Plus, Copy } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import RoutineTaskCard from "./RoutineTaskCard";
 import ReminderBanner from "./ReminderBanner";
+import FilterBar from "./FilterBar";
 import { Button } from "./ui/button";
 import { Tabs, TabsList, TabsTrigger } from "./ui/tabs";
 import { useReminders } from "@/hooks/useReminders";
 import { useToast } from "@/hooks/use-toast";
 import { formatAllTasksForClipboard, copyToClipboard } from "@/utils/clipboardFormatter";
+import { supabase } from "@/integrations/supabase/client";
 
 interface RoutineTask {
   id: string;
@@ -21,27 +23,68 @@ interface RoutineTask {
   tags?: string[];
   streak?: number;
   total_completions?: number;
+  department?: string;
+  created_at?: string;
+  progress?: number;
 }
 
 interface RoutineBoardProps {
   tasks: RoutineTask[];
   onTaskClick: (task: RoutineTask) => void;
   onAddTask: () => void;
+  filters: any;
+  onFiltersChange: (filters: any) => void;
 }
 
 type CycleFilter = "all" | "daily" | "weekly" | "monthly" | "quarterly" | "yearly";
 
-const RoutineBoard = ({ tasks, onTaskClick, onAddTask }: RoutineBoardProps) => {
+const RoutineBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange }: RoutineBoardProps) => {
   const [cycleFilter, setCycleFilter] = useState<CycleFilter>("all");
   const { toast } = useToast();
+  const [profiles, setProfiles] = useState<any[]>([]);
   
   const pageType = cycleFilter === "all" ? "daily" : cycleFilter as "daily" | "weekly" | "monthly" | "yearly";
   const { reminders, createReminder, updateReminder, deleteReminder } = useReminders(pageType);
 
-  // Filter tasks by cycle type
-  const filteredTasks = cycleFilter === "all" 
-    ? tasks 
-    : tasks.filter((t) => t.cycle_type === cycleFilter);
+  useEffect(() => {
+    fetchProfiles();
+  }, []);
+
+  const fetchProfiles = async () => {
+    const { data } = await supabase.from("profiles").select("*");
+    setProfiles(data || []);
+  };
+
+  // Filter tasks by cycle type and other filters
+  const filterByFilters = (taskList: RoutineTask[]) => {
+    return taskList.filter(task => {
+      if (filters.department && task.department !== filters.department) return false;
+      if (filters.assignee && !task.assignees?.includes(filters.assignee)) return false;
+      if (filters.createdDate && task.created_at) {
+        const created = new Date(task.created_at);
+        const now = new Date();
+        if (filters.createdDate === 'today') {
+          if (created.toDateString() !== now.toDateString()) return false;
+        } else if (filters.createdDate === 'week') {
+          const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+          if (created < weekAgo) return false;
+        } else if (filters.createdDate === 'month') {
+          const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+          if (created < monthAgo) return false;
+        }
+      }
+      if (filters.nearDueDate && task.due_date) {
+        const due = new Date(task.due_date);
+        const now = new Date();
+        const daysDiff = (due.getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
+        if (daysDiff > 3 || daysDiff < 0) return false;
+      }
+      return true;
+    });
+  };
+
+  const cycleFiltered = cycleFilter === "all" ? tasks : tasks.filter((t) => t.cycle_type === cycleFilter);
+  const filteredTasks = filterByFilters(cycleFiltered);
 
   const todoTasks = filteredTasks.filter((t) => t.status === "todo");
   const inProgressTasks = filteredTasks.filter((t) => t.status === "in_progress");
@@ -148,6 +191,8 @@ const RoutineBoard = ({ tasks, onTaskClick, onAddTask }: RoutineBoardProps) => {
           </TabsList>
         </Tabs>
       </div>
+
+      <FilterBar filters={filters} onFiltersChange={onFiltersChange} profiles={profiles} />
 
       <div className="flex-1 overflow-x-auto overflow-y-hidden custom-scrollbar p-6">
         <ReminderBanner

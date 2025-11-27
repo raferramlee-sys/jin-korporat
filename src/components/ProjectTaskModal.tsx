@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { supabase } from "@/integrations/supabase/client";
 
 interface ProjectTaskModalProps {
   open: boolean;
@@ -14,16 +15,22 @@ interface ProjectTaskModalProps {
 }
 
 const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps) => {
+  const [profiles, setProfiles] = useState<any[]>([]);
   const [formData, setFormData] = useState({
     title: "",
     description: "",
     priority: "medium",
     status: "todo",
     due_date: "",
-    assignees: "",
+    assignees: [] as string[],
+    department: "",
     tags: "",
     progress: 0,
   });
+
+  useEffect(() => {
+    fetchProfiles();
+  }, []);
 
   useEffect(() => {
     if (task) {
@@ -33,7 +40,8 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
         priority: task.priority || "medium",
         status: task.status || "todo",
         due_date: task.due_date ? new Date(task.due_date).toISOString().slice(0, 16) : "",
-        assignees: Array.isArray(task.assignees) ? task.assignees.join(", ") : "",
+        assignees: task.assignees || [],
+        department: task.department || "",
         tags: Array.isArray(task.tags) ? task.tags.join(", ") : "",
         progress: task.progress || 0,
       });
@@ -44,12 +52,24 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
         priority: "medium",
         status: "todo",
         due_date: "",
-        assignees: "",
+        assignees: [],
+        department: "",
         tags: "",
         progress: 0,
       });
     }
   }, [task, open]);
+
+  const fetchProfiles = async () => {
+    const { data } = await supabase.from("profiles").select("*");
+    setProfiles(data || []);
+  };
+
+  const handleQuickDueDate = (hours: number) => {
+    const now = new Date();
+    now.setHours(now.getHours() + hours);
+    setFormData({ ...formData, due_date: now.toISOString().slice(0, 16) });
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,16 +80,12 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
       priority: formData.priority,
       status: formData.status,
       progress: formData.progress,
+      assignees: formData.assignees,
+      department: formData.department,
     };
 
     if (formData.due_date) {
       taskData.due_date = new Date(formData.due_date).toISOString();
-    }
-
-    if (formData.assignees.trim()) {
-      taskData.assignees = formData.assignees.split(",").map(a => a.trim()).filter(a => a);
-    } else {
-      taskData.assignees = [];
     }
 
     if (formData.tags.trim()) {
@@ -129,22 +145,45 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
             </div>
 
             <div>
-              <Label htmlFor="status">Status</Label>
-              <Select value={formData.status} onValueChange={(value) => setFormData({ ...formData, status: value })}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="todo">To Do</SelectItem>
-                  <SelectItem value="in_progress">In Progress</SelectItem>
-                  <SelectItem value="done">Done</SelectItem>
-                </SelectContent>
-              </Select>
+              <Label htmlFor="department">Department</Label>
+              <Input
+                id="department"
+                value={formData.department}
+                onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                placeholder="e.g., Account Receivable"
+              />
             </div>
           </div>
 
           <div>
-            <Label htmlFor="due_date">Due Date</Label>
+            <Label>Quick Due Date</Label>
+            <div className="flex flex-wrap gap-2 mt-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => handleQuickDueDate(24)}>
+                24 hours
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => handleQuickDueDate(48)}>
+                48 hours
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => handleQuickDueDate(72)}>
+                72 hours
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => handleQuickDueDate(168)}>
+                7 days
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => handleQuickDueDate(336)}>
+                14 days
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => handleQuickDueDate(720)}>
+                1 month
+              </Button>
+              <Button type="button" variant="outline" size="sm" onClick={() => handleQuickDueDate(1440)}>
+                2 months
+              </Button>
+            </div>
+          </div>
+
+          <div>
+            <Label htmlFor="due_date">Or Set Custom Due Date</Label>
             <Input
               id="due_date"
               type="datetime-local"
@@ -154,25 +193,48 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
           </div>
 
           <div>
-            <Label htmlFor="progress">Progress (%)</Label>
-            <Input
-              id="progress"
-              type="number"
-              min="0"
-              max="100"
-              value={formData.progress}
-              onChange={(e) => setFormData({ ...formData, progress: parseInt(e.target.value) || 0 })}
-            />
-          </div>
-
-          <div>
-            <Label htmlFor="assignees">Assignees (comma-separated)</Label>
-            <Input
-              id="assignees"
-              value={formData.assignees}
-              onChange={(e) => setFormData({ ...formData, assignees: e.target.value })}
-              placeholder="John, Sarah, Mike"
-            />
+            <Label htmlFor="assignees">Assignees</Label>
+            <Select
+              value={formData.assignees[0] || ""}
+              onValueChange={(value) => {
+                const updated = formData.assignees.includes(value)
+                  ? formData.assignees.filter(a => a !== value)
+                  : [...formData.assignees, value];
+                setFormData({ ...formData, assignees: updated });
+              }}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select assignees">
+                  {formData.assignees.length > 0 ? `${formData.assignees.length} selected` : "Select assignees"}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {profiles.map((profile) => (
+                  <SelectItem key={profile.id} value={profile.email}>
+                    {profile.full_name} ({profile.email})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {formData.assignees.length > 0 && (
+              <div className="flex flex-wrap gap-2 mt-2">
+                {formData.assignees.map((assignee) => (
+                  <div key={assignee} className="glass px-2 py-1 rounded-md text-xs flex items-center gap-1">
+                    {assignee}
+                    <button
+                      type="button"
+                      onClick={() => setFormData({
+                        ...formData,
+                        assignees: formData.assignees.filter(a => a !== assignee)
+                      })}
+                      className="ml-1 hover:text-red-500"
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div>
