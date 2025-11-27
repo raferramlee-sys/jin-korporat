@@ -25,9 +25,9 @@ const Index = () => {
   const [editingRoutineTask, setEditingRoutineTask] = useState<any>(null);
   const [showRightSidebar, setShowRightSidebar] = useState(true);
   const [filters, setFilters] = useState({
-    department: '',
-    assignee: '',
-    createdDate: '',
+    department: 'all',
+    assignee: 'all',
+    createdDate: 'all',
     nearDueDate: false,
   });
   
