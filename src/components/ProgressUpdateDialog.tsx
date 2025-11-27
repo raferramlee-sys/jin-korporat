@@ -7,6 +7,7 @@ import { Slider } from "./ui/slider";
 import { Badge } from "./ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
 
 interface ProgressUpdateDialogProps {
@@ -48,6 +49,9 @@ export const ProgressUpdateDialog = ({
   const [remark, setRemark] = useState("");
   const [sliderProgress, setSliderProgress] = useState(currentProgress);
   const [recentRemarks, setRecentRemarks] = useState<RemarkWithUser[]>([]);
+  const [showAllRemarks, setShowAllRemarks] = useState(false);
+  const [allRemarks, setAllRemarks] = useState<RemarkWithUser[]>([]);
+  const [totalRemarksCount, setTotalRemarksCount] = useState(0);
   const { toast } = useToast();
 
   // Sync slider with current progress when dialog opens or progress changes
@@ -63,6 +67,16 @@ export const ProgressUpdateDialog = ({
   }, [open, taskId]);
 
   const fetchRecentRemarks = async () => {
+    // Fetch total count
+    const { count } = await supabase
+      .from("progress_remarks")
+      .select("*", { count: "exact", head: true })
+      .eq("task_id", taskId)
+      .eq("task_type", taskType);
+    
+    setTotalRemarksCount(count || 0);
+
+    // Fetch initial 3 remarks
     const { data, error } = await supabase
       .from("progress_remarks")
       .select("*")
@@ -72,7 +86,6 @@ export const ProgressUpdateDialog = ({
       .limit(3);
 
     if (!error && data) {
-      // Fetch user profiles for each remark
       const remarksWithUsers = await Promise.all(
         data.map(async (remark) => {
           const { data: profile } = await supabase
@@ -89,6 +102,41 @@ export const ProgressUpdateDialog = ({
       );
       setRecentRemarks(remarksWithUsers);
     }
+  };
+
+  const fetchAllRemarks = async () => {
+    const { data, error } = await supabase
+      .from("progress_remarks")
+      .select("*")
+      .eq("task_id", taskId)
+      .eq("task_type", taskType)
+      .order("created_at", { ascending: false })
+      .limit(20);
+
+    if (!error && data) {
+      const remarksWithUsers = await Promise.all(
+        data.map(async (remark) => {
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("full_name, email")
+            .eq("id", remark.user_id)
+            .single();
+          
+          return {
+            ...remark,
+            profiles: profile
+          };
+        })
+      );
+      setAllRemarks(remarksWithUsers);
+    }
+  };
+
+  const handleSeeMore = async () => {
+    if (!showAllRemarks) {
+      await fetchAllRemarks();
+    }
+    setShowAllRemarks(!showAllRemarks);
   };
 
   const handleSubmit = async () => {
@@ -139,7 +187,13 @@ export const ProgressUpdateDialog = ({
     onOpenChange(false);
     setRemark("");
     setSliderProgress(currentProgress);
+    setShowAllRemarks(false);
+    setAllRemarks([]);
   };
+
+  const isRemarkEntered = remark.trim().length > 0;
+  const displayedRemarks = showAllRemarks ? allRemarks : recentRemarks;
+  const remainingCount = totalRemarksCount - recentRemarks.length;
 
   const getPriorityColor = (priority?: string) => {
     switch (priority) {
@@ -186,8 +240,8 @@ export const ProgressUpdateDialog = ({
           {recentRemarks.length > 0 && (
             <div className="space-y-2">
               <Label className="text-sm font-semibold">Recent Remarks</Label>
-              <div className="space-y-2">
-                {recentRemarks.map((remarkItem) => (
+              <div className="space-y-2 max-h-[300px] overflow-y-auto">
+                {displayedRemarks.map((remarkItem) => (
                   <div key={remarkItem.id} className="glass p-3 rounded-lg space-y-1">
                     <p className="text-sm">{remarkItem.remark}</p>
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
@@ -204,30 +258,22 @@ export const ProgressUpdateDialog = ({
                   </div>
                 ))}
               </div>
+              {remainingCount > 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleSeeMore}
+                  className="w-full text-sm"
+                >
+                  {showAllRemarks ? "See Less" : `See More (${remainingCount} more remarks)`}
+                </Button>
+              )}
             </div>
           )}
 
-          {/* Progress Slider Section */}
+          {/* Remark Input Section - Moved before slider */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label>Progress</Label>
-              <span className="text-sm font-semibold text-primary">{sliderProgress}%</span>
-            </div>
-            <Slider
-              value={[sliderProgress]}
-              onValueChange={(value) => setSliderProgress(value[0])}
-              max={100}
-              step={5}
-              className="mt-2"
-            />
-            <p className="text-xs text-muted-foreground">
-              0% = To Do, 1-99% = In Progress, 100% = Done
-            </p>
-          </div>
-
-          {/* Remark Input Section */}
-          <div className="space-y-2">
-            <Label htmlFor="remark">Your Remark *</Label>
+            <Label htmlFor="remark">Your Remark * (Required first)</Label>
             <Textarea
               id="remark"
               value={remark}
@@ -238,6 +284,27 @@ export const ProgressUpdateDialog = ({
             />
             <p className="text-xs text-muted-foreground">
               Share details about your progress on this task
+            </p>
+          </div>
+
+          {/* Progress Slider Section - Now after remark */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label>Progress</Label>
+              <span className="text-sm font-semibold text-primary">{sliderProgress}%</span>
+            </div>
+            <Slider
+              value={[sliderProgress]}
+              onValueChange={(value) => setSliderProgress(value[0])}
+              max={100}
+              step={5}
+              disabled={!isRemarkEntered}
+              className={cn("mt-2", !isRemarkEntered && "opacity-50 cursor-not-allowed")}
+            />
+            <p className="text-xs text-muted-foreground">
+              {isRemarkEntered 
+                ? "0% = To Do, 1-99% = In Progress, 100% = Done"
+                : "⚠️ Enter a remark above to enable progress slider"}
             </p>
           </div>
         </div>
