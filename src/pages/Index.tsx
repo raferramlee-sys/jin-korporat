@@ -11,6 +11,7 @@ import TaskDetailsModal from "@/components/TaskDetailsModal";
 import ProjectTaskModal from "@/components/ProjectTaskModal";
 import UserManagement from "@/components/UserManagement";
 import Auth from "@/components/Auth";
+import FirstLoginPasswordDialog from "@/components/FirstLoginPasswordDialog";
 import { useRoutineTasks } from "@/hooks/useRoutineTasks";
 import { useTasks } from "@/hooks/useTasks";
 import { supabase } from "@/integrations/supabase/client";
@@ -26,6 +27,7 @@ const Index = () => {
   const [selectedTask, setSelectedTask] = useState<any>(null);
   const [editingRoutineTask, setEditingRoutineTask] = useState<any>(null);
   const [showRightSidebar, setShowRightSidebar] = useState(false);
+  const [forcePasswordChange, setForcePasswordChange] = useState(false);
   const [filters, setFilters] = useState({
     department: 'all',
     assignee: 'all',
@@ -37,8 +39,21 @@ const Index = () => {
   const { tasks: projectTasks, createTask, updateTask, deleteTask: deleteProjectTask, duplicateTask, fetchTasks: fetchProjectTasks } = useTasks();
 
   useEffect(() => {
+    const checkPasswordChangeRequired = async (userId: string) => {
+      const { data } = await supabase
+        .from("profiles")
+        .select("force_password_change")
+        .eq("id", userId)
+        .single();
+      
+      setForcePasswordChange(data?.force_password_change || false);
+    };
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
+      if (session?.user) {
+        checkPasswordChangeRequired(session.user.id);
+      }
       setLoading(false);
     });
 
@@ -46,6 +61,9 @@ const Index = () => {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
+      if (session?.user) {
+        checkPasswordChangeRequired(session.user.id);
+      }
     });
 
     return () => subscription.unsubscribe();
@@ -61,6 +79,11 @@ const Index = () => {
 
   if (!user) {
     return <Auth />;
+  }
+
+  // Show password change dialog if required
+  if (forcePasswordChange) {
+    return <FirstLoginPasswordDialog open={true} />;
   }
 
   const handleTaskClick = (task: any) => {

@@ -71,16 +71,15 @@ serve(async (req) => {
       });
     }
 
-    // Update profile with additional info
-    if (department || position) {
-      await supabaseAdmin
-        .from("profiles")
-        .update({
-          department,
-          position,
-        })
-        .eq("id", newUser.user.id);
-    }
+    // Update profile with additional info and set force_password_change flag
+    await supabaseAdmin
+      .from("profiles")
+      .update({
+        department: department || null,
+        position: position || null,
+        force_password_change: true, // Require password change on first login
+      })
+      .eq("id", newUser.user.id);
 
     // Update role if different from default
     if (role === "admin") {
