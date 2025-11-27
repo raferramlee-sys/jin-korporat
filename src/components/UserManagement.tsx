@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, Pencil, Trash2, User, Mail, Briefcase, Building2, Shield } from "lucide-react";
+import { Plus, Pencil, Trash2, User, Mail, Briefcase, Building2, Shield, Upload } from "lucide-react";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 import {
@@ -22,10 +22,12 @@ import {
 } from "./ui/alert-dialog";
 import { useUsers } from "@/hooks/useUsers";
 import UserModal from "./UserModal";
+import BulkUserImport from "./BulkUserImport";
 
 const UserManagement = () => {
   const { users, loading, deleteUser, updateUserRole } = useUsers();
   const [showUserModal, setShowUserModal] = useState(false);
+  const [showBulkImport, setShowBulkImport] = useState(false);
   const [editingUser, setEditingUser] = useState<any>(null);
   const [deletingUser, setDeletingUser] = useState<any>(null);
 
@@ -67,16 +69,26 @@ const UserManagement = () => {
             Manage team members, roles, and permissions
           </p>
         </div>
-        <Button
-          onClick={() => {
-            setEditingUser(null);
-            setShowUserModal(true);
-          }}
-          className="bg-gradient-primary hover:opacity-90"
-        >
-          <Plus className="w-4 h-4 mr-2" />
-          Add User
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            onClick={() => setShowBulkImport(true)}
+            variant="outline"
+            className="border-primary/50 hover:bg-primary/10"
+          >
+            <Upload className="w-4 h-4 mr-2" />
+            Bulk Import
+          </Button>
+          <Button
+            onClick={() => {
+              setEditingUser(null);
+              setShowUserModal(true);
+            }}
+            className="bg-gradient-primary hover:opacity-90"
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            Add User
+          </Button>
+        </div>
       </div>
 
       {/* Users Table */}
@@ -192,6 +204,12 @@ const UserManagement = () => {
           setEditingUser(null);
         }}
         user={editingUser}
+      />
+
+      {/* Bulk User Import */}
+      <BulkUserImport
+        open={showBulkImport}
+        onClose={() => setShowBulkImport(false)}
       />
 
       {/* Delete Confirmation */}
