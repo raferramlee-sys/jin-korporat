@@ -15,6 +15,9 @@ export const useUsers = () => {
           *,
           user_roles (
             role
+          ),
+          user_performance_settings (
+            base_allowance
           )
         `)
         .order("full_name", { ascending: true });
@@ -38,6 +41,7 @@ export const useUsers = () => {
     department?: string;
     position?: string;
     role: "admin" | "user";
+    base_allowance?: number;
   }) => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -92,10 +96,11 @@ export const useUsers = () => {
       position?: string;
       email?: string;
       role?: "admin" | "user";
+      base_allowance?: number | null;
     }
   ) => {
     try {
-      const { role, ...profileUpdates } = updates;
+      const { role, base_allowance, ...profileUpdates } = updates;
       
       // Update profile
       const { error: profileError } = await supabase
@@ -108,6 +113,18 @@ export const useUsers = () => {
       // Update role if provided
       if (role) {
         await updateUserRole(userId, role);
+      }
+
+      // Update base_allowance if provided
+      if (base_allowance !== undefined) {
+        const { error: settingsError } = await supabase
+          .from("user_performance_settings")
+          .upsert({
+            user_id: userId,
+            base_allowance: base_allowance,
+          }, { onConflict: 'user_id' });
+
+        if (settingsError) throw settingsError;
       }
 
       toast({

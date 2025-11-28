@@ -20,6 +20,7 @@ const UserModal = ({ open, onClose, user }: UserModalProps) => {
     department: "",
     position: "",
     role: "user" as "admin" | "user",
+    base_allowance: "",
   });
 
   useEffect(() => {
@@ -30,6 +31,7 @@ const UserModal = ({ open, onClose, user }: UserModalProps) => {
         department: user.department || "",
         position: user.position || "",
         role: user.user_roles?.[0]?.role || "user",
+        base_allowance: user.user_performance_settings?.[0]?.base_allowance?.toString() || "",
       });
     } else {
       setFormData({
@@ -38,6 +40,7 @@ const UserModal = ({ open, onClose, user }: UserModalProps) => {
         department: "",
         position: "",
         role: "user",
+        base_allowance: "",
       });
     }
   }, [user, open]);
@@ -52,9 +55,13 @@ const UserModal = ({ open, onClose, user }: UserModalProps) => {
         department: formData.department,
         position: formData.position,
         role: formData.role,
+        base_allowance: formData.base_allowance ? parseFloat(formData.base_allowance) : null,
       });
     } else {
-      await createUser(formData);
+      await createUser({
+        ...formData,
+        base_allowance: formData.base_allowance ? parseFloat(formData.base_allowance) : undefined,
+      });
     }
 
     onClose();
@@ -135,6 +142,22 @@ const UserModal = ({ open, onClose, user }: UserModalProps) => {
                 <SelectItem value="admin">Admin</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="base_allowance">Base Performance Allowance (RM)</Label>
+            <Input
+              id="base_allowance"
+              type="number"
+              value={formData.base_allowance}
+              onChange={(e) => setFormData({ ...formData, base_allowance: e.target.value })}
+              placeholder="Leave empty for position default"
+              min="0"
+              step="50"
+            />
+            <p className="text-xs text-muted-foreground">
+              Position defaults: Director (800), Doctor (700), Supervisor (600), Admin (500), Staff (450)
+            </p>
           </div>
 
           <DialogFooter>
