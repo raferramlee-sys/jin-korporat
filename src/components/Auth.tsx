@@ -11,6 +11,11 @@ const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [department, setDepartment] = useState("");
+  const [position, setPosition] = useState("");
+  const [channelCode, setChannelCode] = useState("");
   const { toast } = useToast();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -25,11 +30,31 @@ const Auth = () => {
         });
         if (error) throw error;
       } else {
+        // Validate channel code
+        if (channelCode.toLowerCase() !== "kliniksalamtgl") {
+          throw new Error("Invalid channel code. Please contact your administrator.");
+        }
+
+        // Validate password confirmation
+        if (password !== confirmPassword) {
+          throw new Error("Passwords do not match");
+        }
+
+        // Validate full name
+        if (!fullName.trim()) {
+          throw new Error("Full name is required");
+        }
+
         const { error } = await supabase.auth.signUp({
           email,
           password,
           options: {
             emailRedirectTo: window.location.origin,
+            data: {
+              full_name: fullName.trim(),
+              department: department.trim(),
+              position: position.trim(),
+            }
           }
         });
         if (error) throw error;
@@ -68,9 +93,44 @@ const Auth = () => {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {!isLogin && (
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="channelCode" className="text-foreground">
+                  Channel Code *
+                </Label>
+                <Input
+                  id="channelCode"
+                  type="text"
+                  placeholder="Enter channel code"
+                  value={channelCode}
+                  onChange={(e) => setChannelCode(e.target.value)}
+                  required
+                />
+                <p className="text-xs text-muted-foreground">
+                  Contact your administrator for the channel code
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="fullName" className="text-foreground">
+                  Full Name *
+                </Label>
+                <Input
+                  id="fullName"
+                  type="text"
+                  placeholder="Enter your full name"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  required
+                />
+              </div>
+            </>
+          )}
+
           <div className="space-y-2">
             <Label htmlFor="email" className="text-foreground">
-              Email
+              Email {!isLogin && "*"}
             </Label>
             <div className="relative">
               <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
@@ -88,7 +148,7 @@ const Auth = () => {
 
           <div className="space-y-2">
             <Label htmlFor="password" className="text-foreground">
-              Password
+              Password {!isLogin && "*"}
             </Label>
             <div className="relative">
               <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
@@ -104,6 +164,70 @@ const Auth = () => {
               />
             </div>
           </div>
+
+          {!isLogin && (
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="confirmPassword" className="text-foreground">
+                  Confirm Password *
+                </Label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="confirmPassword"
+                    type="password"
+                    placeholder="Confirm your password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className="pl-10"
+                    required
+                    minLength={6}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="department" className="text-foreground">
+                  Department
+                </Label>
+                <Input
+                  id="department"
+                  type="text"
+                  placeholder="e.g., Medical, Admin"
+                  value={department}
+                  onChange={(e) => setDepartment(e.target.value)}
+                  list="departments"
+                />
+                <datalist id="departments">
+                  <option value="Medical" />
+                  <option value="Admin" />
+                  <option value="Pharmacy" />
+                  <option value="Laboratory" />
+                </datalist>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="position" className="text-foreground">
+                  Position
+                </Label>
+                <Input
+                  id="position"
+                  type="text"
+                  placeholder="e.g., Doctor, Admin, Staff"
+                  value={position}
+                  onChange={(e) => setPosition(e.target.value)}
+                  list="positions"
+                />
+                <datalist id="positions">
+                  <option value="Director" />
+                  <option value="Doctor" />
+                  <option value="Supervisor" />
+                  <option value="Admin" />
+                  <option value="Staff" />
+                </datalist>
+              </div>
+            </>
+          )}
 
           <Button 
             type="submit"

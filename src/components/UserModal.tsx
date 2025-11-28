@@ -14,6 +14,7 @@ interface UserModalProps {
 
 const UserModal = ({ open, onClose, user }: UserModalProps) => {
   const { createUser, updateUser } = useUsers();
+  const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     email: "",
     full_name: "",
@@ -21,6 +22,7 @@ const UserModal = ({ open, onClose, user }: UserModalProps) => {
     position: "",
     role: "user" as "admin" | "user",
     base_allowance: "",
+    password: "",
   });
 
   useEffect(() => {
@@ -32,6 +34,7 @@ const UserModal = ({ open, onClose, user }: UserModalProps) => {
         position: user.position || "",
         role: user.user_roles?.[0]?.role || "user",
         base_allowance: user.user_performance_settings?.[0]?.base_allowance?.toString() || "",
+        password: "",
       });
     } else {
       setFormData({
@@ -41,30 +44,38 @@ const UserModal = ({ open, onClose, user }: UserModalProps) => {
         position: "",
         role: "user",
         base_allowance: "",
+        password: "",
       });
     }
   }, [user, open]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setLoading(true);
 
-    if (user) {
-      await updateUser(user.id, {
-        full_name: formData.full_name,
-        email: formData.email,
-        department: formData.department,
-        position: formData.position,
-        role: formData.role,
-        base_allowance: formData.base_allowance ? parseFloat(formData.base_allowance) : null,
-      });
-    } else {
-      await createUser({
-        ...formData,
-        base_allowance: formData.base_allowance ? parseFloat(formData.base_allowance) : undefined,
-      });
+    try {
+      if (user) {
+        await updateUser(user.id, {
+          full_name: formData.full_name,
+          email: formData.email,
+          department: formData.department,
+          position: formData.position,
+          role: formData.role,
+          base_allowance: formData.base_allowance ? parseFloat(formData.base_allowance) : null,
+        });
+      } else {
+        await createUser({
+          ...formData,
+          base_allowance: formData.base_allowance ? parseFloat(formData.base_allowance) : undefined,
+        });
+      }
+
+      onClose();
+    } catch (error) {
+      console.error("Error saving user:", error);
+    } finally {
+      setLoading(false);
     }
-
-    onClose();
   };
 
   return (
@@ -126,6 +137,23 @@ const UserModal = ({ open, onClose, user }: UserModalProps) => {
             />
           </div>
 
+          {!user && (
+            <div className="space-y-2">
+              <Label htmlFor="password">Password (Optional)</Label>
+              <Input
+                id="password"
+                type="password"
+                value={formData.password}
+                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                placeholder="Leave empty for auto-generated password"
+                minLength={6}
+              />
+              <p className="text-xs text-muted-foreground">
+                If left empty, a temporary password will be generated and user will be required to change it on first login.
+              </p>
+            </div>
+          )}
+
           <div className="space-y-2">
             <Label htmlFor="role">Role</Label>
             <Select
@@ -161,11 +189,11 @@ const UserModal = ({ open, onClose, user }: UserModalProps) => {
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
               Cancel
             </Button>
-            <Button type="submit" className="bg-gradient-primary hover:opacity-90">
-              {user ? "Update" : "Create"}
+            <Button type="submit" className="bg-gradient-primary hover:opacity-90" disabled={loading}>
+              {loading ? "Saving..." : user ? "Update" : "Create"}
             </Button>
           </DialogFooter>
         </form>
