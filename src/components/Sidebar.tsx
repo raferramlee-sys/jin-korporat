@@ -6,18 +6,17 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import UserProfileDialog from "./UserProfileDialog";
-import { useApprovals } from "@/hooks/useApprovals";
 
 interface SidebarProps {
   activeTab: string;
   onTabChange: (tab: string) => void;
+  pendingCount: number;
 }
 
-const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
+const Sidebar = ({ activeTab, onTabChange, pendingCount }: SidebarProps) => {
   const { isAdmin } = useUserRole();
   const { toast } = useToast();
   const [showProfileDialog, setShowProfileDialog] = useState(false);
-  const { pendingCount } = useApprovals();
 
   const handleLogout = async () => {
     try {
