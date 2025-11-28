@@ -25,13 +25,10 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
 
   const { data: performance, isLoading, refetch } = usePerformance(userId, selectedYear, selectedMonth);
 
-  // Fetch task counts and remarks for the user
+  // Fetch real-time task stats and contribution data
   const { data: taskStats } = useQuery({
-    queryKey: ["task-stats", userId, selectedYear, selectedMonth],
+    queryKey: ["task-stats", userId],
     queryFn: async () => {
-      const startDate = new Date(selectedYear, selectedMonth - 1, 1);
-      const endDate = new Date(selectedYear, selectedMonth, 0, 23, 59, 59);
-
       // Get user's email first
       const { data: userProfile } = await supabase
         .from("profiles")
@@ -41,38 +38,81 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
 
       const userEmail = userProfile?.email;
 
-      // Get tasks assigned to user (by user_id OR email in assignees)
+      // Get ALL tasks assigned to user (no date filter)
       const { data: projectTasks } = await supabase
         .from("tasks")
-        .select("id, status, assignees")
-        .or(`user_id.eq.${userId},assignees.cs.["${userEmail}"]`)
-        .gte("created_at", startDate.toISOString())
-        .lte("created_at", endDate.toISOString());
+        .select("id, status, progress, priority, title, assignees")
+        .or(`user_id.eq.${userId},assignees.cs.["${userEmail}"]`);
 
       const { data: routineTasks } = await supabase
         .from("routine_tasks")
-        .select("id, status, assignees")
-        .or(`user_id.eq.${userId},assignees.cs.["${userEmail}"]`)
-        .gte("created_at", startDate.toISOString())
-        .lte("created_at", endDate.toISOString());
+        .select("id, status, progress, priority, title, assignees")
+        .or(`user_id.eq.${userId},assignees.cs.["${userEmail}"]`);
 
-      // Get remarks made by user
-      const { data: remarks } = await supabase
+      const allTaskIds = [
+        ...(projectTasks?.map(t => t.id) || []),
+        ...(routineTasks?.map(t => t.id) || [])
+      ];
+
+      // Get user's remarks on their assigned tasks
+      const { data: userRemarks } = await supabase
+        .from("progress_remarks")
+        .select("id, task_id")
+        .eq("user_id", userId)
+        .in("task_id", allTaskIds);
+
+      // Get total remarks on tasks assigned to user
+      const { data: totalTaskRemarks } = await supabase
         .from("progress_remarks")
         .select("id")
-        .eq("user_id", userId)
-        .gte("created_at", startDate.toISOString())
-        .lte("created_at", endDate.toISOString());
+        .in("task_id", allTaskIds);
 
       const completedProject = projectTasks?.filter(t => t.status === "done").length || 0;
       const completedRoutine = routineTasks?.filter(t => t.status === "done").length || 0;
+      const inProgressProject = projectTasks?.filter(t => t.status === "in_progress").length || 0;
+      const inProgressRoutine = routineTasks?.filter(t => t.status === "in_progress").length || 0;
+
+      // Calculate average progress
+      const avgProjectProgress = projectTasks?.length > 0 
+        ? Math.round(projectTasks.reduce((sum, t) => sum + (t.progress || 0), 0) / projectTasks.length)
+        : 0;
+
+      const avgRoutineProgress = routineTasks?.length > 0
+        ? Math.round(routineTasks.reduce((sum, t) => sum + (t.progress || 0), 0) / routineTasks.length)
+        : 0;
+
+      // Calculate contribution ratio
+      const contributionRatio = totalTaskRemarks?.length > 0
+        ? Math.round((userRemarks?.length || 0) / totalTaskRemarks.length * 100)
+        : 0;
+
+      // Estimate score based on current activity
+      const completionRate = (projectTasks?.length || 0) + (routineTasks?.length || 0) > 0
+        ? ((completedProject + completedRoutine) / ((projectTasks?.length || 0) + (routineTasks?.length || 0))) * 100
+        : 0;
+
+      const avgProgress = ((avgProjectProgress + avgRoutineProgress) / 2);
+      
+      // Simple estimation formula
+      let estimatedScore = (completionRate * 0.4) + (avgProgress * 0.3) + (contributionRatio * 0.3);
+      estimatedScore = Math.max(0, Math.min(150, estimatedScore)); // Cap between 0-150%
 
       return {
         totalTasks: (projectTasks?.length || 0) + (routineTasks?.length || 0),
         completedTasks: completedProject + completedRoutine,
+        inProgressTasks: inProgressProject + inProgressRoutine,
         projectTasks: projectTasks?.length || 0,
         routineTasks: routineTasks?.length || 0,
-        remarksCount: remarks?.length || 0,
+        avgProjectProgress,
+        avgRoutineProgress,
+        userRemarksCount: userRemarks?.length || 0,
+        totalRemarksCount: totalTaskRemarks?.length || 0,
+        contributionRatio,
+        estimatedScore,
+        taskDetails: [
+          ...(projectTasks?.map(t => ({ ...t, type: 'project' })) || []),
+          ...(routineTasks?.map(t => ({ ...t, type: 'routine' })) || [])
+        ]
       };
     },
   });
@@ -138,46 +178,116 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
           )}
         </div>
 
-        <Card className="p-6">
-          <div className="space-y-4">
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <TrendingUp className="h-5 w-5" />
-              <p>No calculated performance data for this period yet.</p>
-            </div>
-
+        <div className="grid gap-4 md:grid-cols-2">
+          <Card className="p-6">
+            <h3 className="text-lg font-semibold mb-4">Task Overview</h3>
             {taskStats && (
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 pt-4 border-t">
-                <div>
-                  <p className="text-sm text-muted-foreground">Total Tasks</p>
-                  <p className="text-2xl font-bold">{taskStats.totalTasks}</p>
+              <div className="space-y-3">
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-muted-foreground">Total Assigned</span>
+                  <span className="text-2xl font-bold">{taskStats.totalTasks}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-muted-foreground">Completed</span>
+                  <span className="text-2xl font-bold text-green-500">{taskStats.completedTasks}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-muted-foreground">In Progress</span>
+                  <span className="text-2xl font-bold text-yellow-500">{taskStats.inProgressTasks}</span>
+                </div>
+                <div className="pt-3 border-t">
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Avg Project Progress</span>
+                      <span className="font-semibold">{taskStats.avgProjectProgress}%</span>
+                    </div>
+                    <Progress value={taskStats.avgProjectProgress} className="h-2" />
+                  </div>
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Completed</p>
-                  <p className="text-2xl font-bold text-green-500">{taskStats.completedTasks}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Project Tasks</p>
-                  <p className="text-2xl font-bold">{taskStats.projectTasks}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Routine Tasks</p>
-                  <p className="text-2xl font-bold">{taskStats.routineTasks}</p>
-                </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Remarks Made</p>
-                  <p className="text-2xl font-bold text-blue-500">{taskStats.remarksCount}</p>
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Avg Routine Progress</span>
+                      <span className="font-semibold">{taskStats.avgRoutineProgress}%</span>
+                    </div>
+                    <Progress value={taskStats.avgRoutineProgress} className="h-2" />
+                  </div>
                 </div>
               </div>
             )}
+          </Card>
 
-            {isAdmin && (
-              <div className="pt-4 border-t">
-                <p className="text-sm text-muted-foreground mb-4">
-                  Click "Calculate Performance" to compute the final score based on task completion and contribution.
+          <Card className="p-6">
+            <h3 className="text-lg font-semibold mb-4">Contribution Activity</h3>
+            {taskStats && (
+              <div className="space-y-3">
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-muted-foreground">My Remarks</span>
+                  <span className="text-2xl font-bold text-blue-500">{taskStats.userRemarksCount}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-muted-foreground">Total Task Remarks</span>
+                  <span className="text-2xl font-bold">{taskStats.totalRemarksCount}</span>
+                </div>
+                <div className="pt-3 border-t">
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Contribution Ratio</span>
+                      <span className="font-semibold">{taskStats.contributionRatio}%</span>
+                    </div>
+                    <Progress value={taskStats.contributionRatio} className="h-2" />
+                  </div>
+                </div>
+                <div className="pt-3 border-t">
+                  <Badge variant={taskStats.contributionRatio >= 50 ? "default" : "secondary"} className="w-full justify-center">
+                    {taskStats.contributionRatio >= 70 ? "Highly Active" : 
+                     taskStats.contributionRatio >= 40 ? "Active" : 
+                     taskStats.contributionRatio > 0 ? "Low Activity" : "No Activity"}
+                  </Badge>
+                </div>
+              </div>
+            )}
+          </Card>
+        </div>
+
+        <Card className="p-6">
+          <h3 className="text-lg font-semibold mb-4">Estimated Allowance</h3>
+          {taskStats && (
+            <div className="space-y-4">
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground">Base Allowance</span>
+                <span className="text-xl font-semibold">RM 500.00</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-muted-foreground">Estimated Score</span>
+                <span className={`text-2xl font-bold ${
+                  taskStats.estimatedScore >= 100 ? "text-green-500" :
+                  taskStats.estimatedScore >= 75 ? "text-yellow-500" : "text-red-500"
+                }`}>
+                  {taskStats.estimatedScore.toFixed(1)}%
+                </span>
+              </div>
+              <div className="flex justify-between items-center pt-4 border-t">
+                <span className="text-muted-foreground">Estimated Allowance</span>
+                <span className="text-3xl font-bold text-green-500">
+                  RM {(500 * (taskStats.estimatedScore / 100)).toFixed(2)}
+                </span>
+              </div>
+              <div className="pt-4 border-t text-center">
+                <p className="text-sm text-muted-foreground">
+                  This is an estimate based on current progress and activity. Actual allowance will be calculated monthly.
                 </p>
               </div>
-            )}
-          </div>
+            </div>
+          )}
+          
+          {isAdmin && (
+            <div className="pt-4 border-t mt-4">
+              <p className="text-sm text-muted-foreground mb-4">
+                Click "Calculate Performance" to compute the official monthly score and allowance.
+              </p>
+            </div>
+          )}
         </Card>
       </div>
     );
