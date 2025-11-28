@@ -47,6 +47,12 @@ const TaskCard = ({
   const [progressDialogOpen, setProgressDialogOpen] = useState(false);
   const [extensionModalOpen, setExtensionModalOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [latestRemark, setLatestRemark] = useState<{
+    remark: string;
+    created_at: string;
+    progress_value: number;
+    user_name?: string;
+  } | null>(null);
 
   useEffect(() => {
     const checkAdmin = async () => {
@@ -63,6 +69,34 @@ const TaskCard = ({
     };
     checkAdmin();
   }, []);
+
+  useEffect(() => {
+    const fetchLatestRemark = async () => {
+      const { data } = await supabase
+        .from("progress_remarks")
+        .select(`
+          remark,
+          created_at,
+          progress_value,
+          profiles!inner(full_name)
+        `)
+        .eq("task_id", id)
+        .eq("task_type", "project")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      
+      if (data) {
+        setLatestRemark({
+          remark: data.remark,
+          created_at: data.created_at,
+          progress_value: data.progress_value,
+          user_name: (data.profiles as any)?.full_name
+        });
+      }
+    };
+    fetchLatestRemark();
+  }, [id]);
 
   const priorityColors = {
     high: "border-red-500/50 bg-red-500/10",
@@ -107,6 +141,7 @@ const TaskCard = ({
       comments_count: comments,
       tags,
       department,
+      latest_remark: latestRemark,
     };
     const text = formatTaskForClipboard(taskData, "project");
     const success = await copyToClipboard(text);
@@ -275,6 +310,20 @@ const TaskCard = ({
           />
         </div>
       </div>
+
+      {/* Latest Remark */}
+      {latestRemark && (
+        <div className="mb-3 p-2 bg-muted/30 rounded-lg border border-border/30">
+          <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
+            <span className="font-medium">💬 Latest Update</span>
+            <span>{format(new Date(latestRemark.created_at), "MMM dd, hh:mm a")}</span>
+          </div>
+          <p className="text-sm text-foreground line-clamp-2 mb-1">{latestRemark.remark}</p>
+          <span className="text-xs text-muted-foreground">
+            — {latestRemark.user_name || "Unknown"} ({latestRemark.progress_value}%)
+          </span>
+        </div>
+      )}
 
       {/* Due Date */}
       {dueDate && (

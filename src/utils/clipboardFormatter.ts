@@ -44,6 +44,12 @@ export const formatTaskForClipboard = (task: any, type: "project" | "routine") =
       text += `✨ Total Completions: ${task.total_completions}\n`;
     }
     
+    // Latest Remark
+    if (task.latest_remark) {
+      text += `💬 Latest Update: "${task.latest_remark.remark}"\n`;
+      text += `   📝 By: ${task.latest_remark.user_name || "Unknown"} • ${format(new Date(task.latest_remark.created_at), "MMM dd, hh:mm a")} • Progress: ${task.latest_remark.progress_value}%\n`;
+    }
+    
     // Tags
     if (task.tags && task.tags.length > 0) {
       text += `🏷️ Tags: ${task.tags.join(", ")}\n`;
@@ -78,6 +84,12 @@ export const formatTaskForClipboard = (task: any, type: "project" | "routine") =
     // Progress
     if (task.progress !== undefined) {
       text += `📊 Progress: ${task.progress}%\n`;
+    }
+    
+    // Latest Remark
+    if (task.latest_remark) {
+      text += `💬 Latest Update: "${task.latest_remark.remark}"\n`;
+      text += `   📝 By: ${task.latest_remark.user_name || "Unknown"} • ${format(new Date(task.latest_remark.created_at), "MMM dd, hh:mm a")} • Progress: ${task.latest_remark.progress_value}%\n`;
     }
     
     // Attachments
