@@ -24,6 +24,7 @@ interface TaskCardProps {
   comments?: number;
   tags?: string[];
   department?: string;
+  status?: string;
   onEdit?: () => void;
   onProgressUpdate?: (id: string, updates: any) => Promise<void>;
 }
@@ -40,6 +41,7 @@ const TaskCard = ({
   comments = 0,
   tags = [],
   department,
+  status,
   onEdit,
   onProgressUpdate,
 }: TaskCardProps) => {
@@ -250,7 +252,7 @@ const TaskCard = ({
           <h4 className="font-semibold text-foreground group-hover:text-primary transition-colors mb-1">
             {title}
           </h4>
-          {timeUntilDue && (
+          {timeUntilDue && status !== "done" && (
             <Badge 
               onClick={(e) => {
                 e.stopPropagation();

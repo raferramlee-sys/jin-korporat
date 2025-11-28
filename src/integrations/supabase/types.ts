@@ -14,6 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      approver_assignments: {
+        Row: {
+          assigned_by: string
+          created_at: string | null
+          department: string | null
+          id: string
+          is_active: boolean | null
+          user_id: string
+        }
+        Insert: {
+          assigned_by: string
+          created_at?: string | null
+          department?: string | null
+          id?: string
+          is_active?: boolean | null
+          user_id: string
+        }
+        Update: {
+          assigned_by?: string
+          created_at?: string | null
+          department?: string | null
+          id?: string
+          is_active?: boolean | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "approver_assignments_assigned_by_fkey"
+            columns: ["assigned_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "approver_assignments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       channel_codes: {
         Row: {
           code: string
@@ -383,6 +425,7 @@ export type Database = {
       }
       routine_tasks: {
         Row: {
+          approval_status: string | null
           assignees: Json | null
           created_at: string | null
           cycle_config: Json
@@ -395,6 +438,7 @@ export type Database = {
           next_reset_date: string
           priority: Database["public"]["Enums"]["task_priority"] | null
           progress: number | null
+          requires_completion_approval: boolean | null
           status: Database["public"]["Enums"]["task_status"] | null
           streak: number | null
           tags: Json | null
@@ -404,6 +448,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          approval_status?: string | null
           assignees?: Json | null
           created_at?: string | null
           cycle_config: Json
@@ -416,6 +461,7 @@ export type Database = {
           next_reset_date: string
           priority?: Database["public"]["Enums"]["task_priority"] | null
           progress?: number | null
+          requires_completion_approval?: boolean | null
           status?: Database["public"]["Enums"]["task_status"] | null
           streak?: number | null
           tags?: Json | null
@@ -425,6 +471,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          approval_status?: string | null
           assignees?: Json | null
           created_at?: string | null
           cycle_config?: Json
@@ -437,6 +484,7 @@ export type Database = {
           next_reset_date?: string
           priority?: Database["public"]["Enums"]["task_priority"] | null
           progress?: number | null
+          requires_completion_approval?: boolean | null
           status?: Database["public"]["Enums"]["task_status"] | null
           streak?: number | null
           tags?: Json | null
@@ -446,6 +494,72 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      task_approvals: {
+        Row: {
+          approval_type: Database["public"]["Enums"]["approval_type"]
+          created_at: string | null
+          id: string
+          original_data: Json | null
+          reason: string | null
+          requested_by: string
+          requested_data: Json | null
+          review_notes: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: Database["public"]["Enums"]["approval_status"] | null
+          task_id: string
+          task_type: string
+          updated_at: string | null
+        }
+        Insert: {
+          approval_type: Database["public"]["Enums"]["approval_type"]
+          created_at?: string | null
+          id?: string
+          original_data?: Json | null
+          reason?: string | null
+          requested_by: string
+          requested_data?: Json | null
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["approval_status"] | null
+          task_id: string
+          task_type: string
+          updated_at?: string | null
+        }
+        Update: {
+          approval_type?: Database["public"]["Enums"]["approval_type"]
+          created_at?: string | null
+          id?: string
+          original_data?: Json | null
+          reason?: string | null
+          requested_by?: string
+          requested_data?: Json | null
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: Database["public"]["Enums"]["approval_status"] | null
+          task_id?: string
+          task_type?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_approvals_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_approvals_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       task_completion_log: {
         Row: {
@@ -553,6 +667,7 @@ export type Database = {
       }
       tasks: {
         Row: {
+          approval_status: string | null
           assignees: Json | null
           attachments_count: number | null
           comments_count: number | null
@@ -563,6 +678,7 @@ export type Database = {
           id: string
           priority: Database["public"]["Enums"]["task_priority"] | null
           progress: number | null
+          requires_completion_approval: boolean | null
           status: Database["public"]["Enums"]["task_status"] | null
           tags: Json | null
           title: string
@@ -570,6 +686,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          approval_status?: string | null
           assignees?: Json | null
           attachments_count?: number | null
           comments_count?: number | null
@@ -580,6 +697,7 @@ export type Database = {
           id?: string
           priority?: Database["public"]["Enums"]["task_priority"] | null
           progress?: number | null
+          requires_completion_approval?: boolean | null
           status?: Database["public"]["Enums"]["task_status"] | null
           tags?: Json | null
           title: string
@@ -587,6 +705,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          approval_status?: string | null
           assignees?: Json | null
           attachments_count?: number | null
           comments_count?: number | null
@@ -597,6 +716,7 @@ export type Database = {
           id?: string
           priority?: Database["public"]["Enums"]["task_priority"] | null
           progress?: number | null
+          requires_completion_approval?: boolean | null
           status?: Database["public"]["Enums"]["task_status"] | null
           tags?: Json | null
           title?: string
@@ -775,6 +895,12 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "user"
+      approval_status: "pending" | "approved" | "rejected"
+      approval_type:
+        | "task_creation"
+        | "due_date_change"
+        | "completion"
+        | "due_date_extension"
       cycle_type: "daily" | "weekly" | "monthly" | "yearly"
       page_type:
         | "projects"
@@ -913,6 +1039,13 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "user"],
+      approval_status: ["pending", "approved", "rejected"],
+      approval_type: [
+        "task_creation",
+        "due_date_change",
+        "completion",
+        "due_date_extension",
+      ],
       cycle_type: ["daily", "weekly", "monthly", "yearly"],
       page_type: [
         "projects",

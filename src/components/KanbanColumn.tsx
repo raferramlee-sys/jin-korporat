@@ -13,6 +13,7 @@ interface Task {
   comments_count?: number;
   tags?: string[];
   department?: string;
+  status?: string;
 }
 
 interface KanbanColumnProps {
@@ -67,6 +68,7 @@ const KanbanColumn = ({ title, count, color = "primary", tasks, onTaskClick, onA
             comments={task.comments_count}
             tags={task.tags}
             department={task.department}
+            status={task.status}
             onEdit={() => onTaskClick(task)}
             onProgressUpdate={onProgressUpdate}
           />

@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { FolderKanban, Trophy, Users, Settings, LogOut, Sliders } from "lucide-react";
+import { FolderKanban, Trophy, Users, Settings, LogOut, Sliders, CheckSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useUserRole } from "@/hooks/useUserRole";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
 import UserProfileDialog from "./UserProfileDialog";
+import { useApprovals } from "@/hooks/useApprovals";
 
 interface SidebarProps {
   activeTab: string;
@@ -15,6 +17,7 @@ const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
   const { isAdmin } = useUserRole();
   const { toast } = useToast();
   const [showProfileDialog, setShowProfileDialog] = useState(false);
+  const { pendingCount } = useApprovals();
 
   const handleLogout = async () => {
     try {
@@ -33,15 +36,16 @@ const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
   };
 
   const menuItems = [
-    { id: "kanban", icon: FolderKanban, label: "Board" },
-    { id: "performance", icon: Trophy, label: "Performance" },
+    { id: "kanban", icon: FolderKanban, label: "Board", badge: undefined },
+    { id: "performance", icon: Trophy, label: "Performance", badge: undefined },
   ];
 
-  // Add Users menu only for admins
+  // Add admin-only menu items
   const fullMenuItems = isAdmin 
     ? [...menuItems, 
-       { id: "users", icon: Users, label: "Users" },
-       { id: "perf-settings", icon: Sliders, label: "Perf Settings" }
+       { id: "approvals", icon: CheckSquare, label: "Approvals", badge: pendingCount },
+       { id: "users", icon: Users, label: "Users", badge: undefined },
+       { id: "perf-settings", icon: Sliders, label: "Perf Settings", badge: undefined }
       ]
     : menuItems;
 
@@ -78,6 +82,15 @@ const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
               title={item.label}
             >
               <Icon className="w-5 h-5" />
+              
+              {/* Badge for pending count */}
+              {item.badge && item.badge > 0 && (
+                <Badge 
+                  className="absolute -top-1 -right-1 h-5 w-5 p-0 flex items-center justify-center text-[10px] bg-red-500 text-white border-2 border-background animate-glow-pulse"
+                >
+                  {item.badge}
+                </Badge>
+              )}
               
               {/* Tooltip */}
               <span className="absolute left-full ml-4 px-3 py-1.5 bg-popover border border-border rounded-lg text-sm whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
