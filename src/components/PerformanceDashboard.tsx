@@ -85,23 +85,64 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
         .select("id, status, progress, priority, title, assignees")
         .or(`user_id.eq.${userId},assignees.cs.["${userEmail}"]`);
 
-      const allTaskIds = [
-        ...(projectTasks?.map(t => t.id) || []),
-        ...(routineTasks?.map(t => t.id) || [])
-      ];
+      const allProjectTaskIds = projectTasks?.map(t => t.id) || [];
+      const allRoutineTaskIds = routineTasks?.map(t => t.id) || [];
+      const allTaskIds = [...allProjectTaskIds, ...allRoutineTaskIds];
 
-      // Get user's remarks on their assigned tasks
-      const { data: userRemarks } = await supabase
+      // Get user's remarks on PROJECT tasks
+      const { data: projectUserRemarks } = await supabase
         .from("progress_remarks")
         .select("id, task_id")
         .eq("user_id", userId)
-        .in("task_id", allTaskIds);
+        .eq("task_type", "project")
+        .in("task_id", allProjectTaskIds);
+
+      // Get user's remarks on ROUTINE tasks
+      const { data: routineUserRemarks } = await supabase
+        .from("progress_remarks")
+        .select("id, task_id")
+        .eq("user_id", userId)
+        .eq("task_type", "routine")
+        .in("task_id", allRoutineTaskIds);
 
       // Get total remarks on tasks assigned to user
       const { data: totalTaskRemarks } = await supabase
         .from("progress_remarks")
         .select("id")
         .in("task_id", allTaskIds);
+
+      // Get task contribution scores for completed tasks
+      const { data: contributionScores } = await supabase
+        .from("task_contribution_scores")
+        .select("task_id, task_type, remarks_count, contribution_weight, credited_score")
+        .eq("user_id", userId);
+
+      // Enrich contribution scores with task titles
+      const contributionDetails = await Promise.all(
+        (contributionScores || []).map(async (score) => {
+          if (score.task_type === "project") {
+            const task = projectTasks?.find(t => t.id === score.task_id);
+            return {
+              task_id: score.task_id,
+              task_title: task?.title || "Unknown Task",
+              task_type: score.task_type,
+              remarks_count: score.remarks_count || 0,
+              contribution_weight: score.contribution_weight || 0,
+              credited_score: score.credited_score || 0,
+            };
+          } else {
+            const task = routineTasks?.find(t => t.id === score.task_id);
+            return {
+              task_id: score.task_id,
+              task_title: task?.title || "Unknown Task",
+              task_type: score.task_type,
+              remarks_count: score.remarks_count || 0,
+              contribution_weight: score.contribution_weight || 0,
+              credited_score: score.credited_score || 0,
+            };
+          }
+        })
+      );
 
       const completedProject = projectTasks?.filter(t => t.status === "done").length || 0;
       const completedRoutine = routineTasks?.filter(t => t.status === "done").length || 0;
@@ -117,20 +158,30 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
         ? Math.round(routineTasks.reduce((sum, t) => sum + (t.progress || 0), 0) / routineTasks.length)
         : 0;
 
+      const projectUserRemarksCount = projectUserRemarks?.length || 0;
+      const routineUserRemarksCount = routineUserRemarks?.length || 0;
+      const userRemarksCount = projectUserRemarksCount + routineUserRemarksCount;
+
       // Calculate contribution ratio
       const contributionRatio = totalTaskRemarks?.length > 0
-        ? Math.round((userRemarks?.length || 0) / totalTaskRemarks.length * 100)
-        : 0;
-
-      // Estimate score based on current activity
-      const completionRate = (projectTasks?.length || 0) + (routineTasks?.length || 0) > 0
-        ? ((completedProject + completedRoutine) / ((projectTasks?.length || 0) + (routineTasks?.length || 0))) * 100
+        ? Math.round(userRemarksCount / totalTaskRemarks.length * 100)
         : 0;
 
       const avgProgress = ((avgProjectProgress + avgRoutineProgress) / 2);
       
-      // Simple estimation formula
-      let estimatedScore = (completionRate * 0.4) + (avgProgress * 0.3) + (contributionRatio * 0.3);
+      // FIXED: Contribution-based scoring formula
+      let estimatedScore = 0;
+
+      if (userRemarksCount > 0) {
+        // Primary factor: Contribution ratio (weight: 70%)
+        const contributionComponent = contributionRatio * 0.7;
+        // Secondary factor: Completion of contributed tasks (weight: 30%)
+        const progressComponent = avgProgress * 0.3;
+        
+        estimatedScore = contributionComponent + progressComponent;
+      }
+      // NO remarks = NO score (matching actual engine behavior)
+
       estimatedScore = Math.max(0, Math.min(150, estimatedScore)); // Cap between 0-150%
 
       return {
@@ -141,10 +192,13 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
         routineTasks: routineTasks?.length || 0,
         avgProjectProgress,
         avgRoutineProgress,
-        userRemarksCount: userRemarks?.length || 0,
+        projectRemarksCount: projectUserRemarksCount,
+        routineRemarksCount: routineUserRemarksCount,
+        userRemarksCount,
         totalRemarksCount: totalTaskRemarks?.length || 0,
         contributionRatio,
         estimatedScore,
+        contributionDetails,
         taskDetails: [
           ...(projectTasks?.map(t => ({ ...t, type: 'project' })) || []),
           ...(routineTasks?.map(t => ({ ...t, type: 'routine' })) || [])
@@ -257,13 +311,22 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
             <h3 className="text-lg font-semibold mb-4">Contribution Activity</h3>
             {taskStats && (
               <div className="space-y-3">
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">My Remarks</span>
-                  <span className="text-2xl font-bold text-blue-500">{taskStats.userRemarksCount}</span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">Total Task Remarks</span>
-                  <span className="text-2xl font-bold">{taskStats.totalRemarksCount}</span>
+                <div>
+                  <p className="text-sm text-muted-foreground mb-2">My Remarks</p>
+                  <div className="space-y-1 pl-4">
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-muted-foreground">📊 Project Tasks:</span>
+                      <span className="font-semibold text-blue-400">{taskStats.projectRemarksCount} remarks</span>
+                    </div>
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-muted-foreground">🔄 Routine Tasks:</span>
+                      <span className="font-semibold text-purple-400">{taskStats.routineRemarksCount} remarks</span>
+                    </div>
+                    <div className="flex justify-between items-center text-sm pt-2 border-t border-border/30">
+                      <span className="text-muted-foreground font-medium">Total:</span>
+                      <span className="text-2xl font-bold text-blue-500">{taskStats.userRemarksCount}</span>
+                    </div>
+                  </div>
                 </div>
                 <div className="pt-3 border-t">
                   <div className="space-y-2">
@@ -290,6 +353,13 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
           <h3 className="text-lg font-semibold mb-4">Estimated Allowance</h3>
           {taskStats && (
             <div className="space-y-4">
+              {taskStats.userRemarksCount === 0 && taskStats.totalTasks > 0 && (
+                <div className="p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-lg mb-4">
+                  <p className="text-sm text-yellow-400">
+                    ⚠️ You have no remarks on assigned tasks. Add progress remarks to earn performance credit!
+                  </p>
+                </div>
+              )}
               <div className="flex justify-between items-center">
                 <span className="text-muted-foreground">Base Allowance</span>
                 <span className="text-xl font-semibold">RM {baseAllowance.toFixed(2)}</span>
@@ -311,7 +381,7 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
               </div>
               <div className="pt-4 border-t text-center">
                 <p className="text-sm text-muted-foreground">
-                  This is an estimate based on current progress and activity. Actual allowance will be calculated monthly.
+                  This is an estimate based on contribution activity. Actual allowance will be calculated monthly.
                 </p>
               </div>
             </div>
@@ -325,6 +395,48 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
             </div>
           )}
         </Card>
+
+        {/* Task Contribution Details */}
+        {taskStats && taskStats.contributionDetails && taskStats.contributionDetails.length > 0 && (
+          <Card className="p-6">
+            <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+              <TrendingUp className="w-5 h-5" />
+              My Task Contributions (Completed)
+            </h3>
+            <div className="space-y-2 max-h-64 overflow-y-auto custom-scrollbar">
+              {taskStats.contributionDetails.map((contribution: any) => (
+                <div key={contribution.task_id} className="flex justify-between items-center p-3 bg-card/50 rounded-lg border border-border/30">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Badge variant="outline" className="text-xs">
+                        {contribution.task_type === 'project' ? '📊 Project' : '🔄 Routine'}
+                      </Badge>
+                      <span className="font-medium text-sm">{contribution.task_title}</span>
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {contribution.remarks_count} remarks • {(contribution.contribution_weight * 100).toFixed(0)}% weight
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-sm font-bold text-green-500">+{contribution.credited_score.toFixed(1)} pts</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        )}
+        
+        {taskStats && taskStats.contributionDetails && taskStats.contributionDetails.length === 0 && taskStats.totalTasks > 0 && (
+          <Card className="p-6">
+            <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+              <TrendingUp className="w-5 h-5" />
+              My Task Contributions
+            </h3>
+            <p className="text-muted-foreground text-center py-4">
+              No task contributions yet. Add remarks to completed tasks to earn credit!
+            </p>
+          </Card>
+        )}
       </div>
     );
   }

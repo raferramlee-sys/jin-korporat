@@ -121,6 +121,16 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
+    // Validate due date is mandatory
+    if (!formData.due_date && formData.cycle_type === "none") {
+      toast({
+        variant: "destructive",
+        title: "Due date required",
+        description: "Please set a due date for the task.",
+      });
+      return;
+    }
+    
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
@@ -303,13 +313,17 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
           </div>
 
           <div>
-            <Label htmlFor="due_date">Or Set Custom Due Date</Label>
+            <Label htmlFor="due_date">Or Set Custom Due Date *</Label>
             <Input
               id="due_date"
               type="datetime-local"
               value={formData.due_date}
               onChange={(e) => setFormData({ ...formData, due_date: e.target.value })}
+              required={formData.cycle_type === "none"}
             />
+            <p className="text-xs text-muted-foreground mt-1">
+              Due date is required for project tasks
+            </p>
           </div>
 
           <div>

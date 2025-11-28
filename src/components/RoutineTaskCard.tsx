@@ -10,6 +10,7 @@ import { ProgressUpdateDialog } from "./ProgressUpdateDialog";
 import { DueDateExtensionModal } from "./DueDateExtensionModal";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./ui/tooltip";
 
 interface RoutineTaskCardProps {
   id: string;
@@ -147,9 +148,49 @@ const RoutineTaskCard = ({
     await onProgressUpdate(id, newStatus, newProgress);
   };
 
+  const calculatePotentialReward = () => {
+    if (!dueDate) return null;
+    
+    const now = new Date();
+    const due = new Date(dueDate);
+    const hoursUntilDue = (due.getTime() - now.getTime()) / (1000 * 60 * 60);
+    const daysUntilDue = hoursUntilDue / 24;
+    
+    // Priority multipliers
+    const priorityMultipliers = {
+      high: 1.5,
+      medium: 1.25,
+      low: 1.0,
+    };
+    
+    // Early completion bonus tiers (based on performance system)
+    let earlyBonus = 0;
+    if (daysUntilDue >= 7) earlyBonus = 35; // 7+ days early
+    else if (daysUntilDue >= 5) earlyBonus = 25; // 5-6 days
+    else if (daysUntilDue >= 3) earlyBonus = 15; // 3-4 days
+    else if (daysUntilDue >= 1) earlyBonus = 10; // 1-2 days
+    else if (hoursUntilDue > 0) earlyBonus = 5; // Less than 24h
+    
+    const multiplier = priorityMultipliers[priority];
+    const potentialBonus = earlyBonus * multiplier;
+    
+    return {
+      earlyBonus,
+      multiplier,
+      potentialBonus,
+      daysUntilDue: Math.floor(daysUntilDue),
+      isOverdue: hoursUntilDue < 0
+    };
+  };
+
+  const potentialReward = calculatePotentialReward();
+
   return (
     <>
-      <div
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <div
         onClick={() => setProgressDialogOpen(true)}
         className={cn(
           "glass card-glow p-4 rounded-xl hover:bg-card/80 transition-all cursor-pointer group animate-fade-in border-2",
@@ -305,8 +346,26 @@ const RoutineTaskCard = ({
             ✓ {totalCompletions} completed
           </span>
         </div>
-      </div>
-      </div>
+        </div>
+            </div>
+          </TooltipTrigger>
+          <TooltipContent side="top" className="max-w-xs">
+            {potentialReward && !potentialReward.isOverdue ? (
+              <div className="space-y-1 text-sm">
+                <p className="font-semibold text-green-400">🎯 Potential Rewards</p>
+                <p>Complete now: <span className="font-bold text-green-300">+{potentialReward.potentialBonus.toFixed(0)}%</span> bonus</p>
+                <p className="text-xs text-muted-foreground">
+                  ({potentialReward.daysUntilDue}d early × {potentialReward.multiplier}x {priority} priority)
+                </p>
+              </div>
+            ) : potentialReward?.isOverdue ? (
+              <p className="text-red-400">⚠️ Overdue - Late penalty may apply</p>
+            ) : (
+              <p className="text-muted-foreground">No due date set</p>
+            )}
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
 
       <ProgressUpdateDialog
         open={progressDialogOpen}
