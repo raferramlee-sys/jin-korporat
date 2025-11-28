@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { LayoutDashboard, CheckSquare, FolderKanban, BarChart3, Calendar, Users, Settings, LogOut } from "lucide-react";
+import { FolderKanban, Trophy, Users, Settings, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useUserRole } from "@/hooks/useUserRole";
 import { supabase } from "@/integrations/supabase/client";
@@ -33,11 +33,8 @@ const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
   };
 
   const menuItems = [
-    { id: "dashboard", icon: LayoutDashboard, label: "Dashboard" },
-    { id: "tasks", icon: CheckSquare, label: "Tasks" },
-    { id: "projects", icon: FolderKanban, label: "Projects" },
-    { id: "activity", icon: BarChart3, label: "Activity" },
-    { id: "calendar", icon: Calendar, label: "Calendar" },
+    { id: "kanban", icon: FolderKanban, label: "Board" },
+    { id: "performance", icon: Trophy, label: "Performance" },
   ];
 
   // Add Users menu only for admins
