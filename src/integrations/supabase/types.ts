@@ -62,6 +62,92 @@ export type Database = {
         }
         Relationships: []
       }
+      monthly_performance: {
+        Row: {
+          allowance_earned: number
+          base_allowance: number
+          base_score: number
+          breakdown: Json | null
+          calculated_at: string | null
+          created_at: string | null
+          early_completion_bonus_percent: number
+          final_score: number
+          id: string
+          month: number
+          penalty_percent: number
+          pressure_bonus_percent: number
+          project_completed: number
+          project_total: number
+          project_weighted_score: number
+          routine_base_score: number
+          routine_completed: number
+          routine_expected: number
+          total_bonus_percent: number
+          total_late_hours: number
+          user_id: string
+          volume_bonus_percent: number
+          year: number
+        }
+        Insert: {
+          allowance_earned?: number
+          base_allowance?: number
+          base_score?: number
+          breakdown?: Json | null
+          calculated_at?: string | null
+          created_at?: string | null
+          early_completion_bonus_percent?: number
+          final_score?: number
+          id?: string
+          month: number
+          penalty_percent?: number
+          pressure_bonus_percent?: number
+          project_completed?: number
+          project_total?: number
+          project_weighted_score?: number
+          routine_base_score?: number
+          routine_completed?: number
+          routine_expected?: number
+          total_bonus_percent?: number
+          total_late_hours?: number
+          user_id: string
+          volume_bonus_percent?: number
+          year: number
+        }
+        Update: {
+          allowance_earned?: number
+          base_allowance?: number
+          base_score?: number
+          breakdown?: Json | null
+          calculated_at?: string | null
+          created_at?: string | null
+          early_completion_bonus_percent?: number
+          final_score?: number
+          id?: string
+          month?: number
+          penalty_percent?: number
+          pressure_bonus_percent?: number
+          project_completed?: number
+          project_total?: number
+          project_weighted_score?: number
+          routine_base_score?: number
+          routine_completed?: number
+          routine_expected?: number
+          total_bonus_percent?: number
+          total_late_hours?: number
+          user_id?: string
+          volume_bonus_percent?: number
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "monthly_performance_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       page_reminders: {
         Row: {
           created_at: string
@@ -89,6 +175,63 @@ export type Database = {
           message?: string
           page_type?: Database["public"]["Enums"]["page_type"]
           updated_at?: string
+        }
+        Relationships: []
+      }
+      position_performance_templates: {
+        Row: {
+          base_allowance: number
+          created_at: string | null
+          grace_period_hours: number
+          high_priority_multiplier: number
+          id: string
+          late_penalty_per_hour: number
+          low_priority_multiplier: number
+          max_penalty_cap: number
+          max_score_cap: number
+          medium_priority_multiplier: number
+          position: string
+          pressure_bonus_percent: number
+          pressure_bonus_threshold: number
+          project_weight: number
+          routine_weight: number
+          updated_at: string | null
+        }
+        Insert: {
+          base_allowance?: number
+          created_at?: string | null
+          grace_period_hours?: number
+          high_priority_multiplier?: number
+          id?: string
+          late_penalty_per_hour?: number
+          low_priority_multiplier?: number
+          max_penalty_cap?: number
+          max_score_cap?: number
+          medium_priority_multiplier?: number
+          position: string
+          pressure_bonus_percent?: number
+          pressure_bonus_threshold?: number
+          project_weight?: number
+          routine_weight?: number
+          updated_at?: string | null
+        }
+        Update: {
+          base_allowance?: number
+          created_at?: string | null
+          grace_period_hours?: number
+          high_priority_multiplier?: number
+          id?: string
+          late_penalty_per_hour?: number
+          low_priority_multiplier?: number
+          max_penalty_cap?: number
+          max_score_cap?: number
+          medium_priority_multiplier?: number
+          position?: string
+          pressure_bonus_percent?: number
+          pressure_bonus_threshold?: number
+          project_weight?: number
+          routine_weight?: number
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -262,6 +405,74 @@ export type Database = {
         }
         Relationships: []
       }
+      task_completion_log: {
+        Row: {
+          completed_at: string
+          concurrent_urgent_count: number
+          created_at: string | null
+          days_early: number
+          department: string | null
+          due_date: string
+          early_bonus_percent: number
+          earned_bonus: boolean
+          hours_difference: number
+          id: string
+          priority: string
+          priority_multiplier: number
+          task_id: string
+          task_title: string
+          task_type: string
+          user_id: string
+          week_of_year: number
+        }
+        Insert: {
+          completed_at?: string
+          concurrent_urgent_count?: number
+          created_at?: string | null
+          days_early?: number
+          department?: string | null
+          due_date: string
+          early_bonus_percent?: number
+          earned_bonus?: boolean
+          hours_difference?: number
+          id?: string
+          priority: string
+          priority_multiplier?: number
+          task_id: string
+          task_title: string
+          task_type: string
+          user_id: string
+          week_of_year?: number
+        }
+        Update: {
+          completed_at?: string
+          concurrent_urgent_count?: number
+          created_at?: string | null
+          days_early?: number
+          department?: string | null
+          due_date?: string
+          early_bonus_percent?: number
+          earned_bonus?: boolean
+          hours_difference?: number
+          id?: string
+          priority?: string
+          priority_multiplier?: number
+          task_id?: string
+          task_title?: string
+          task_type?: string
+          user_id?: string
+          week_of_year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_completion_log_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tasks: {
         Row: {
           assignees: Json | null
@@ -315,6 +526,117 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      team_performance_benchmarks: {
+        Row: {
+          avg_project_completed: number
+          avg_routine_completed: number
+          avg_tasks_completed: number
+          calculated_at: string | null
+          created_at: string | null
+          department: string
+          id: string
+          month: number
+          year: number
+        }
+        Insert: {
+          avg_project_completed?: number
+          avg_routine_completed?: number
+          avg_tasks_completed?: number
+          calculated_at?: string | null
+          created_at?: string | null
+          department: string
+          id?: string
+          month: number
+          year: number
+        }
+        Update: {
+          avg_project_completed?: number
+          avg_routine_completed?: number
+          avg_tasks_completed?: number
+          calculated_at?: string | null
+          created_at?: string | null
+          department?: string
+          id?: string
+          month?: number
+          year?: number
+        }
+        Relationships: []
+      }
+      user_performance_settings: {
+        Row: {
+          base_allowance: number | null
+          created_at: string | null
+          grace_period_hours: number | null
+          high_priority_multiplier: number | null
+          id: string
+          late_penalty_per_hour: number | null
+          low_priority_multiplier: number | null
+          max_penalty_cap: number | null
+          max_score_cap: number | null
+          medium_priority_multiplier: number | null
+          position_template_id: string | null
+          pressure_bonus_percent: number | null
+          pressure_bonus_threshold: number | null
+          project_weight: number | null
+          routine_weight: number | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          base_allowance?: number | null
+          created_at?: string | null
+          grace_period_hours?: number | null
+          high_priority_multiplier?: number | null
+          id?: string
+          late_penalty_per_hour?: number | null
+          low_priority_multiplier?: number | null
+          max_penalty_cap?: number | null
+          max_score_cap?: number | null
+          medium_priority_multiplier?: number | null
+          position_template_id?: string | null
+          pressure_bonus_percent?: number | null
+          pressure_bonus_threshold?: number | null
+          project_weight?: number | null
+          routine_weight?: number | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          base_allowance?: number | null
+          created_at?: string | null
+          grace_period_hours?: number | null
+          high_priority_multiplier?: number | null
+          id?: string
+          late_penalty_per_hour?: number | null
+          low_priority_multiplier?: number | null
+          max_penalty_cap?: number | null
+          max_score_cap?: number | null
+          medium_priority_multiplier?: number | null
+          position_template_id?: string | null
+          pressure_bonus_percent?: number | null
+          pressure_bonus_threshold?: number | null
+          project_weight?: number | null
+          routine_weight?: number | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_performance_settings_position_template_id_fkey"
+            columns: ["position_template_id"]
+            isOneToOne: false
+            referencedRelation: "position_performance_templates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_performance_settings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
