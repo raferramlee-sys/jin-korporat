@@ -14,6 +14,7 @@ interface Task {
   tags?: string[];
   department?: string;
   status?: string;
+  requires_completion_approval?: boolean;
 }
 
 interface KanbanColumnProps {
@@ -69,6 +70,7 @@ const KanbanColumn = ({ title, count, color = "primary", tasks, onTaskClick, onA
             tags={task.tags}
             department={task.department}
             status={task.status}
+            requiresCompletionApproval={task.requires_completion_approval}
             onEdit={() => onTaskClick(task)}
             onProgressUpdate={onProgressUpdate}
           />

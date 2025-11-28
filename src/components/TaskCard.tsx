@@ -25,6 +25,7 @@ interface TaskCardProps {
   tags?: string[];
   department?: string;
   status?: string;
+  requiresCompletionApproval?: boolean;
   onEdit?: () => void;
   onProgressUpdate?: (id: string, updates: any) => Promise<void>;
 }
@@ -42,6 +43,7 @@ const TaskCard = ({
   tags = [],
   department,
   status,
+  requiresCompletionApproval = false,
   onEdit,
   onProgressUpdate,
 }: TaskCardProps) => {
@@ -403,6 +405,7 @@ const TaskCard = ({
         taskDescription={description}
         taskPriority={priority}
         taskDepartment={department}
+        requiresCompletionApproval={requiresCompletionApproval}
       />
 
       <DueDateExtensionModal
