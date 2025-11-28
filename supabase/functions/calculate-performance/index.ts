@@ -48,6 +48,17 @@ serve(async (req) => {
     const startDate = new Date(year, month - 1, 1);
     const endDate = new Date(year, month, 0, 23, 59, 59);
 
+    // Get user email if userId is specified
+    let userEmail: string | null = null;
+    if (userId) {
+      const { data: userProfile } = await supabase
+        .from("profiles")
+        .select("email")
+        .eq("id", userId)
+        .single();
+      userEmail = userProfile?.email || null;
+    }
+
     // Fetch completed project tasks for the period
     let projectQuery = supabase
       .from("tasks")
@@ -56,8 +67,8 @@ serve(async (req) => {
       .gte("updated_at", startDate.toISOString())
       .lte("updated_at", endDate.toISOString());
 
-    if (userId) {
-      projectQuery = projectQuery.eq("user_id", userId);
+    if (userId && userEmail) {
+      projectQuery = projectQuery.or(`user_id.eq.${userId},assignees.cs.["${userEmail}"]`);
     }
 
     const { data: projectTasks, error: projectError } = await projectQuery;
@@ -71,8 +82,8 @@ serve(async (req) => {
       .gte("updated_at", startDate.toISOString())
       .lte("updated_at", endDate.toISOString());
 
-    if (userId) {
-      routineQuery = routineQuery.eq("user_id", userId);
+    if (userId && userEmail) {
+      routineQuery = routineQuery.or(`user_id.eq.${userId},assignees.cs.["${userEmail}"]`);
     }
 
     const { data: routineTasks, error: routineError } = await routineQuery;
