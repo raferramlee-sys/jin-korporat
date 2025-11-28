@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { Plus } from "lucide-react";
 import Sidebar from "@/components/Sidebar";
-import TopBar from "@/components/TopBar";
 import KanbanBoard from "@/components/KanbanBoard";
 import RightSidebar from "@/components/RightSidebar";
 import TabSelector from "@/components/TabSelector";
@@ -14,6 +13,8 @@ import Performance from "@/pages/Performance";
 import PerformanceSettings from "@/components/PerformanceSettings";
 import Auth from "@/components/Auth";
 import FirstLoginPasswordDialog from "@/components/FirstLoginPasswordDialog";
+import UserProfileDialog from "@/components/UserProfileDialog";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useRoutineTasks } from "@/hooks/useRoutineTasks";
 import { useTasks } from "@/hooks/useTasks";
 import { supabase } from "@/integrations/supabase/client";
@@ -30,6 +31,8 @@ const Index = () => {
   const [editingRoutineTask, setEditingRoutineTask] = useState<any>(null);
   const [showRightSidebar, setShowRightSidebar] = useState(false);
   const [forcePasswordChange, setForcePasswordChange] = useState(false);
+  const [showProfileDialog, setShowProfileDialog] = useState(false);
+  const [userProfile, setUserProfile] = useState<any>(null);
   const [filters, setFilters] = useState({
     department: 'all',
     assignee: 'all',
@@ -51,10 +54,21 @@ const Index = () => {
       setForcePasswordChange(data?.force_password_change || false);
     };
 
+    const fetchUserProfile = async (userId: string) => {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", userId)
+        .single();
+      
+      setUserProfile(profile);
+    };
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
       if (session?.user) {
         checkPasswordChangeRequired(session.user.id);
+        fetchUserProfile(session.user.id);
       }
       setLoading(false);
     });
@@ -65,6 +79,7 @@ const Index = () => {
       setUser(session?.user ?? null);
       if (session?.user) {
         checkPasswordChangeRequired(session.user.id);
+        fetchUserProfile(session.user.id);
       }
     });
 
@@ -131,8 +146,17 @@ const Index = () => {
     if (taskData.id) {
       updateTask(taskData.id, taskData);
     } else {
-      createTask(taskData);
+    createTask(taskData);
     }
+  };
+
+  const getInitials = (name: string) => {
+    return name
+      .split(" ")
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2);
   };
 
   return (
@@ -142,12 +166,6 @@ const Index = () => {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Top Bar */}
-        <TopBar 
-          title="Make Things Simple !"
-          subtitle="Management and planning in a simple and attractive style will bring you success"
-        />
-
         {/* Tab Selector */}
         <TabSelector activeTab={mainTab} onTabChange={setMainTab} />
 
@@ -192,6 +210,19 @@ const Index = () => {
         {/* Floating Action Buttons */}
         {activeTab !== "users" && activeTab !== "performance" && activeTab !== "perf-settings" && (
           <>
+            {/* Profile Avatar Button */}
+            <button
+              onClick={() => setShowProfileDialog(true)}
+              className="fixed left-4 bottom-4 z-50 glass hover:bg-card/80 transition-all shadow-glow"
+              title="Profile & Settings"
+            >
+              <Avatar className="h-12 w-12 border-2 border-primary/30">
+                <AvatarFallback className="bg-gradient-primary text-primary-foreground text-sm font-semibold">
+                  {userProfile ? getInitials(userProfile.full_name) : "??"}
+                </AvatarFallback>
+              </Avatar>
+            </button>
+
             <button
               onClick={() => setShowRightSidebar(!showRightSidebar)}
               className="fixed right-4 bottom-20 z-50 glass p-3 rounded-full hover:bg-card/80 transition-all shadow-glow"
@@ -263,6 +294,11 @@ const Index = () => {
         onStatusChange={handleRoutineStatusChange}
         onDelete={handleDelete}
         onEdit={handleEdit}
+      />
+
+      <UserProfileDialog
+        open={showProfileDialog}
+        onClose={() => setShowProfileDialog(false)}
       />
     </div>
   );
