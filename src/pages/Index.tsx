@@ -227,8 +227,11 @@ const Index = () => {
           setSelectedTask(null);
         }}
         onSave={(taskData) => {
-          handleSaveProject(taskData);
-          // Refresh both in case task was converted to routine
+          // Only save as project task if it's not a routine conversion
+          if (!taskData._routineTaskCreated) {
+            handleSaveProject(taskData);
+          }
+          // Always refresh both boards to handle conversions
           fetchProjectTasks();
           fetchRoutineTasks();
         }}

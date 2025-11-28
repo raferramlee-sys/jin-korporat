@@ -173,6 +173,9 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
           title: "Routine task created",
           description: "Task will appear in the Routine Taskboard.",
         });
+        
+        // Signal to parent to refresh routine tasks board
+        onSave({ _routineTaskCreated: true });
       } else {
         // Create as regular project task
         const taskData: any = {
