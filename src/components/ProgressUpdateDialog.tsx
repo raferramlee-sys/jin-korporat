@@ -21,6 +21,7 @@ interface ProgressUpdateDialogProps {
   taskDescription?: string;
   taskPriority?: "high" | "medium" | "low";
   taskDepartment?: string;
+  requiresCompletionApproval?: boolean;
 }
 
 interface RemarkWithUser {
@@ -45,6 +46,7 @@ export const ProgressUpdateDialog = ({
   taskDescription,
   taskPriority,
   taskDepartment,
+  requiresCompletionApproval = false,
 }: ProgressUpdateDialogProps) => {
   const [remark, setRemark] = useState("");
   const [sliderProgress, setSliderProgress] = useState(currentProgress);
@@ -148,6 +150,62 @@ export const ProgressUpdateDialog = ({
       });
       return;
     }
+
+    // Check if user is trying to mark task as 100% complete when approval is required
+    if (sliderProgress === 100 && requiresCompletionApproval) {
+      try {
+        // Save remark to database
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) throw new Error("Not authenticated");
+
+        const { error: remarkError } = await supabase
+          .from("progress_remarks")
+          .insert({
+            task_id: taskId,
+            task_type: taskType,
+            user_id: user.id,
+            remark: remark,
+            progress_value: sliderProgress,
+          });
+
+        if (remarkError) throw remarkError;
+
+        // Create approval request for completion
+        const { error: approvalError } = await supabase
+          .from("task_approvals")
+          .insert({
+            task_id: taskId,
+            task_type: taskType,
+            approval_type: "completion",
+            requested_by: user.id,
+            requested_data: {
+              progress: 100,
+              remark: remark,
+            },
+            reason: "Task completion approval request",
+          });
+
+        if (approvalError) throw approvalError;
+
+        onOpenChange(false);
+        setRemark("");
+        setSliderProgress(currentProgress);
+
+        toast({
+          title: "Completion submitted for approval",
+          description: "Your task completion request is awaiting admin approval.",
+        });
+        return;
+      } catch (error: any) {
+        toast({
+          title: "Error",
+          description: error.message,
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
     try {
       // Save remark to database
       const { data: { user } } = await supabase.auth.getUser();

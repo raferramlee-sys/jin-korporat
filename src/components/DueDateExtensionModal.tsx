@@ -77,7 +77,8 @@ export function DueDateExtensionModal({
       return;
     }
 
-    const { error } = await supabase
+    // Insert extension request first
+    const { data: extensionRequest, error: extensionError } = await supabase
       .from("due_date_extension_requests")
       .insert({
         task_id: taskId,
@@ -87,15 +88,44 @@ export function DueDateExtensionModal({
         requested_due_date: requestedDate.toISOString(),
         reason: reason.trim(),
         status: "pending",
-      });
+      })
+      .select()
+      .single();
 
-    setLoading(false);
-
-    if (error) {
+    if (extensionError) {
+      setLoading(false);
       toast({
         variant: "destructive",
         title: "Error",
         description: "Failed to submit extension request. Please try again.",
+      });
+      return;
+    }
+
+    // Create task_approvals entry linked to the extension request
+    const { error: approvalError } = await supabase
+      .from("task_approvals")
+      .insert({
+        task_id: taskId,
+        task_type: taskType,
+        approval_type: "due_date_extension",
+        requested_by: user.id,
+        requested_data: {
+          extension_request_id: extensionRequest.id,
+          current_due_date: currentDueDate || new Date().toISOString(),
+          requested_due_date: requestedDate.toISOString(),
+          reason: reason.trim(),
+        },
+        reason: reason.trim(),
+      });
+
+    setLoading(false);
+
+    if (approvalError) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to create approval request. Please try again.",
       });
       return;
     }

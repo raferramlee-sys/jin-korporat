@@ -33,6 +33,7 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
     department: "",
     tags: "",
     progress: 0,
+    requires_completion_approval: false,
         cycle_type: "none",
         cycle_config: {
           reset_time: "08:00",
@@ -58,6 +59,7 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
         department: task.department || "",
         tags: Array.isArray(task.tags) ? task.tags.join(", ") : "",
         progress: task.progress || 0,
+        requires_completion_approval: task.requires_completion_approval || false,
         cycle_type: "none",
         cycle_config: {
           reset_time: "08:00",
@@ -77,6 +79,7 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
         department: "",
         tags: "",
         progress: 0,
+        requires_completion_approval: false,
         cycle_type: "none",
         cycle_config: {
           reset_time: "08:00",
@@ -199,6 +202,7 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
           assignees: formData.assignees,
           department: formData.department,
           user_id: user.id,
+          requires_completion_approval: formData.requires_completion_approval,
           approval_status: isAdmin ? 'approved' : 'pending', // Non-admin tasks need approval
         };
 
@@ -479,6 +483,19 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
               onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
               placeholder="Today, Urgent, Review"
             />
+          </div>
+
+          <div className="flex items-center gap-2 p-3 glass rounded-lg">
+            <input
+              type="checkbox"
+              id="requires_completion_approval"
+              checked={formData.requires_completion_approval}
+              onChange={(e) => setFormData({ ...formData, requires_completion_approval: e.target.checked })}
+              className="w-4 h-4 cursor-pointer"
+            />
+            <Label htmlFor="requires_completion_approval" className="cursor-pointer text-sm">
+              Require approval before marking as complete
+            </Label>
           </div>
 
           <div className="flex justify-end gap-2">

@@ -45,6 +45,7 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
     assignees: [] as string[],
     department: "",
     progress: 0,
+    requires_completion_approval: false,
   });
 
   useEffect(() => {
@@ -73,6 +74,7 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
         assignees: task.assignees || [],
         department: task.department || "",
         progress: task.progress || 0,
+        requires_completion_approval: task.requires_completion_approval || false,
       });
     } else {
       setFormData({
@@ -94,6 +96,7 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
         assignees: [],
         department: "",
         progress: 0,
+        requires_completion_approval: false,
       });
     }
   }, [task, open]);
@@ -204,6 +207,7 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
         assignees: formData.assignees,
         department: formData.department,
         progress: formData.progress,
+        requires_completion_approval: formData.requires_completion_approval,
         approval_status: isAdmin ? 'approved' : 'pending',
       };
 
@@ -534,6 +538,19 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
               onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
               placeholder="urgent, important"
             />
+          </div>
+
+          <div className="flex items-center gap-2 p-3 glass rounded-lg">
+            <input
+              type="checkbox"
+              id="requires_completion_approval_routine"
+              checked={formData.requires_completion_approval}
+              onChange={(e) => setFormData({ ...formData, requires_completion_approval: e.target.checked })}
+              className="w-4 h-4 cursor-pointer"
+            />
+            <Label htmlFor="requires_completion_approval_routine" className="cursor-pointer text-sm">
+              Require approval before marking as complete
+            </Label>
           </div>
         </div>
 

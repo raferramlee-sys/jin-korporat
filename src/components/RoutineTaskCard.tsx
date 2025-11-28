@@ -27,6 +27,7 @@ interface RoutineTaskCardProps {
   totalCompletions?: number;
   department?: string;
   progress?: number;
+  requiresCompletionApproval?: boolean;
   onEdit?: () => void;
   onProgressUpdate?: (id: string, status: "todo" | "in_progress" | "done", progress: number) => Promise<void>;
 }
@@ -46,6 +47,7 @@ const RoutineTaskCard = ({
   totalCompletions = 0,
   department,
   progress = 0,
+  requiresCompletionApproval = false,
   onEdit,
   onProgressUpdate,
 }: RoutineTaskCardProps) => {
@@ -427,6 +429,7 @@ const RoutineTaskCard = ({
         taskDescription={description}
         taskPriority={priority}
         taskDepartment={department}
+        requiresCompletionApproval={requiresCompletionApproval}
       />
 
       <DueDateExtensionModal

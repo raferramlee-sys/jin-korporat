@@ -26,6 +26,7 @@ interface RoutineTask {
   department?: string;
   created_at?: string;
   progress?: number;
+  requires_completion_approval?: boolean;
 }
 
 interface RoutineBoardProps {
@@ -145,6 +146,7 @@ const RoutineBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange,
               totalCompletions={task.total_completions}
               department={task.department}
               progress={task.progress || 0}
+              requiresCompletionApproval={task.requires_completion_approval}
               onEdit={() => onTaskClick(task)}
               onProgressUpdate={onProgressUpdate}
             />
