@@ -216,6 +216,49 @@ export const useUsers = () => {
     };
   }, []);
 
+  const resetUserPassword = async (userId: string): Promise<string | null> => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        throw new Error("Not authenticated");
+      }
+
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/reset-user-password`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ userId }),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to reset password");
+      }
+
+      toast({
+        title: "Password reset",
+        description: "Temporary password generated successfully.",
+      });
+
+      fetchUsers();
+      return result.temporary_password;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error resetting password",
+        description: error.message,
+      });
+      return null;
+    }
+  };
+
   return {
     users,
     loading,
@@ -224,5 +267,6 @@ export const useUsers = () => {
     updateUser,
     deleteUser,
     updateUserRole,
+    resetUserPassword,
   };
 };

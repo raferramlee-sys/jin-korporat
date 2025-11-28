@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, Pencil, Trash2, User, Mail, Briefcase, Building2, Shield, Upload } from "lucide-react";
+import { Plus, Pencil, Trash2, User, Mail, Briefcase, Building2, Shield, Upload, KeyRound, Copy, Check } from "lucide-react";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 import {
@@ -20,16 +20,28 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "./ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "./ui/dialog";
 import { useUsers } from "@/hooks/useUsers";
 import UserModal from "./UserModal";
 import BulkUserImport from "./BulkUserImport";
 
 const UserManagement = () => {
-  const { users, loading, deleteUser, updateUserRole } = useUsers();
+  const { users, loading, deleteUser, updateUserRole, resetUserPassword } = useUsers();
   const [showUserModal, setShowUserModal] = useState(false);
   const [showBulkImport, setShowBulkImport] = useState(false);
   const [editingUser, setEditingUser] = useState<any>(null);
   const [deletingUser, setDeletingUser] = useState<any>(null);
+  const [resettingUser, setResettingUser] = useState<any>(null);
+  const [tempPassword, setTempPassword] = useState("");
+  const [showPasswordDialog, setShowPasswordDialog] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
@@ -55,6 +67,23 @@ const UserManagement = () => {
     const currentRole = user.user_roles?.[0]?.role || "user";
     const newRole = currentRole === "admin" ? "user" : "admin";
     await updateUserRole(user.id, newRole);
+  };
+
+  const handleResetPassword = async () => {
+    if (resettingUser) {
+      const password = await resetUserPassword(resettingUser.id);
+      if (password) {
+        setTempPassword(password);
+        setShowPasswordDialog(true);
+      }
+      setResettingUser(null);
+    }
+  };
+
+  const handleCopyPassword = () => {
+    navigator.clipboard.writeText(tempPassword);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   if (loading) {
@@ -201,14 +230,25 @@ const UserManagement = () => {
                           variant="ghost"
                           size="icon"
                           onClick={() => handleEdit(user)}
+                          title="Edit user"
                         >
                           <Pencil className="w-4 h-4" />
                         </Button>
                         <Button
                           variant="ghost"
                           size="icon"
+                          onClick={() => setResettingUser(user)}
+                          className="hover:text-primary"
+                          title="Reset password"
+                        >
+                          <KeyRound className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
                           onClick={() => setDeletingUser(user)}
                           className="hover:text-destructive"
+                          title="Delete user"
                         >
                           <Trash2 className="w-4 h-4" />
                         </Button>
@@ -294,6 +334,65 @@ const UserManagement = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Reset Password Confirmation */}
+      <AlertDialog open={!!resettingUser} onOpenChange={() => setResettingUser(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Reset Password</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will generate a new temporary password for {resettingUser?.full_name}. 
+              The user will be required to change it on their next login.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleResetPassword}>
+              Reset Password
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Temporary Password Dialog */}
+      <Dialog open={showPasswordDialog} onOpenChange={setShowPasswordDialog}>
+        <DialogContent className="glass">
+          <DialogHeader>
+            <DialogTitle>✓ Password Reset Successful</DialogTitle>
+            <DialogDescription>
+              New temporary password has been generated.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="p-4 rounded-lg bg-muted/50 border border-border">
+              <p className="text-sm text-muted-foreground mb-2">Temporary Password:</p>
+              <div className="flex items-center gap-2">
+                <code className="flex-1 text-lg font-mono bg-background px-3 py-2 rounded border border-border">
+                  {tempPassword}
+                </code>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={handleCopyPassword}
+                  title="Copy password"
+                >
+                  {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                </Button>
+              </div>
+            </div>
+            <div className="p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/50">
+              <p className="text-sm text-yellow-600 dark:text-yellow-400">
+                ⚠️ Please share this password securely with the user. They will be required to change it on first login.
+              </p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button onClick={() => setShowPasswordDialog(false)}>
+              Done
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
