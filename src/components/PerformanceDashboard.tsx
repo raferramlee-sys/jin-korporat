@@ -25,6 +25,42 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
 
   const { data: performance, isLoading, refetch } = usePerformance(userId, selectedYear, selectedMonth);
 
+  // Fetch user's actual base allowance
+  const { data: baseAllowanceData } = useQuery({
+    queryKey: ["base-allowance", userId],
+    queryFn: async () => {
+      // Get user profile with position
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("position")
+        .eq("id", userId)
+        .single();
+
+      // Get user custom settings
+      const { data: customSettings } = await supabase
+        .from("user_performance_settings")
+        .select("base_allowance")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      // Get position template
+      const position = profile?.position?.toUpperCase();
+      const { data: positionTemplate } = await supabase
+        .from("position_performance_templates")
+        .select("base_allowance")
+        .eq("position", position || "")
+        .maybeSingle();
+
+      return {
+        baseAllowance: customSettings?.base_allowance 
+          || positionTemplate?.base_allowance 
+          || 500
+      };
+    },
+  });
+
+  const baseAllowance = baseAllowanceData?.baseAllowance || 500;
+
   // Fetch real-time task stats and contribution data
   const { data: taskStats } = useQuery({
     queryKey: ["task-stats", userId],
@@ -256,7 +292,7 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
             <div className="space-y-4">
               <div className="flex justify-between items-center">
                 <span className="text-muted-foreground">Base Allowance</span>
-                <span className="text-xl font-semibold">RM 500.00</span>
+                <span className="text-xl font-semibold">RM {baseAllowance.toFixed(2)}</span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-muted-foreground">Estimated Score</span>
@@ -270,7 +306,7 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
               <div className="flex justify-between items-center pt-4 border-t">
                 <span className="text-muted-foreground">Estimated Allowance</span>
                 <span className="text-3xl font-bold text-green-500">
-                  RM {(500 * (taskStats.estimatedScore / 100)).toFixed(2)}
+                  RM {(baseAllowance * (taskStats.estimatedScore / 100)).toFixed(2)}
                 </span>
               </div>
               <div className="pt-4 border-t text-center">

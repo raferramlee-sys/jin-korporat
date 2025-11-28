@@ -110,13 +110,14 @@ const UserManagement = () => {
               <TableHead>Department</TableHead>
               <TableHead>Position</TableHead>
               <TableHead>Role</TableHead>
+              <TableHead>Base Allowance</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {users.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
+                <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
                   No users found. Click "Add User" to create one.
                 </TableCell>
               </TableRow>
@@ -177,6 +178,22 @@ const UserManagement = () => {
                           {role}
                         </Badge>
                       </Button>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline">
+                        RM {(() => {
+                          const customAllowance = user.user_performance_settings?.[0]?.base_allowance;
+                          if (customAllowance) return customAllowance.toFixed(2);
+                          
+                          const position = user.position?.toUpperCase();
+                          if (position === "DIRECTOR") return "800.00";
+                          if (position === "DOCTOR") return "700.00";
+                          if (position === "SUPERVISOR") return "600.00";
+                          if (position === "ADMIN") return "500.00";
+                          if (position === "STAFF") return "450.00";
+                          return "500.00";
+                        })()}
+                      </Badge>
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-2">
