@@ -193,7 +193,13 @@ export type Database = {
           position: string
           pressure_bonus_percent: number
           pressure_bonus_threshold: number
+          project_high_priority_multiplier: number | null
+          project_low_priority_multiplier: number | null
+          project_medium_priority_multiplier: number | null
           project_weight: number
+          routine_high_priority_multiplier: number | null
+          routine_low_priority_multiplier: number | null
+          routine_medium_priority_multiplier: number | null
           routine_weight: number
           updated_at: string | null
         }
@@ -211,7 +217,13 @@ export type Database = {
           position: string
           pressure_bonus_percent?: number
           pressure_bonus_threshold?: number
+          project_high_priority_multiplier?: number | null
+          project_low_priority_multiplier?: number | null
+          project_medium_priority_multiplier?: number | null
           project_weight?: number
+          routine_high_priority_multiplier?: number | null
+          routine_low_priority_multiplier?: number | null
+          routine_medium_priority_multiplier?: number | null
           routine_weight?: number
           updated_at?: string | null
         }
@@ -229,7 +241,13 @@ export type Database = {
           position?: string
           pressure_bonus_percent?: number
           pressure_bonus_threshold?: number
+          project_high_priority_multiplier?: number | null
+          project_low_priority_multiplier?: number | null
+          project_medium_priority_multiplier?: number | null
           project_weight?: number
+          routine_high_priority_multiplier?: number | null
+          routine_low_priority_multiplier?: number | null
+          routine_medium_priority_multiplier?: number | null
           routine_weight?: number
           updated_at?: string | null
         }
@@ -614,7 +632,13 @@ export type Database = {
           position_template_id: string | null
           pressure_bonus_percent: number | null
           pressure_bonus_threshold: number | null
+          project_high_priority_multiplier: number | null
+          project_low_priority_multiplier: number | null
+          project_medium_priority_multiplier: number | null
           project_weight: number | null
+          routine_high_priority_multiplier: number | null
+          routine_low_priority_multiplier: number | null
+          routine_medium_priority_multiplier: number | null
           routine_weight: number | null
           updated_at: string | null
           user_id: string
@@ -633,7 +657,13 @@ export type Database = {
           position_template_id?: string | null
           pressure_bonus_percent?: number | null
           pressure_bonus_threshold?: number | null
+          project_high_priority_multiplier?: number | null
+          project_low_priority_multiplier?: number | null
+          project_medium_priority_multiplier?: number | null
           project_weight?: number | null
+          routine_high_priority_multiplier?: number | null
+          routine_low_priority_multiplier?: number | null
+          routine_medium_priority_multiplier?: number | null
           routine_weight?: number | null
           updated_at?: string | null
           user_id: string
@@ -652,7 +682,13 @@ export type Database = {
           position_template_id?: string | null
           pressure_bonus_percent?: number | null
           pressure_bonus_threshold?: number | null
+          project_high_priority_multiplier?: number | null
+          project_low_priority_multiplier?: number | null
+          project_medium_priority_multiplier?: number | null
           project_weight?: number | null
+          routine_high_priority_multiplier?: number | null
+          routine_low_priority_multiplier?: number | null
+          routine_medium_priority_multiplier?: number | null
           routine_weight?: number | null
           updated_at?: string | null
           user_id?: string

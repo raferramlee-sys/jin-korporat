@@ -91,15 +91,24 @@ serve(async (req) => {
 
     console.log(`Found ${projectTasks?.length || 0} project tasks and ${routineTasks?.length || 0} routine tasks`);
 
-    // Priority multipliers
-    const priorityMultipliers: Record<string, number> = {
-      low: 1.0,
-      medium: 1.25,
-      high: 1.5,
-    };
-
     // Process tasks and calculate contributions
     const userScores: Record<string, any> = {};
+
+    // Helper function to get priority multiplier based on task type and settings
+    const getPriorityMultiplier = (taskType: string, priority: string, settings: any) => {
+      const prefix = taskType === 'routine' ? 'routine_' : 'project_';
+      
+      switch(priority) {
+        case 'low': 
+          return settings?.[`${prefix}low_priority_multiplier`] || 1.0;
+        case 'medium': 
+          return settings?.[`${prefix}medium_priority_multiplier`] || 1.25;
+        case 'high': 
+          return settings?.[`${prefix}high_priority_multiplier`] || 1.5;
+        default: 
+          return 1.0;
+      }
+    };
 
     // Helper function to process tasks
     const processTasks = async (tasks: any[], taskType: string) => {
@@ -119,14 +128,19 @@ serve(async (req) => {
           continue;
         }
 
-        // Count remarks per user
+        // Count remarks per user and get their settings
         const remarksPerUser: Record<string, number> = {};
         remarks?.forEach((remark) => {
           remarksPerUser[remark.user_id] = (remarksPerUser[remark.user_id] || 0) + 1;
         });
 
-        // Calculate base score for this task
-        const priorityMultiplier = priorityMultipliers[task.priority] || 1.0;
+        // Get settings for task creator/assignees to determine multiplier
+        const { data: taskUserSettings } = await supabase.rpc("get_final_performance_settings", {
+          p_user_id: task.user_id,
+        });
+
+        // Calculate base score for this task using task-type-specific multiplier
+        const priorityMultiplier = getPriorityMultiplier(taskType, task.priority, taskUserSettings);
         const baseTaskScore = 10 * priorityMultiplier; // Base 10 points per task
 
         // Calculate early/late bonus/penalty
