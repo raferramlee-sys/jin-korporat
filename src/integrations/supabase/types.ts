@@ -473,6 +473,42 @@ export type Database = {
           },
         ]
       }
+      task_contribution_scores: {
+        Row: {
+          calculated_at: string | null
+          contribution_weight: number | null
+          created_at: string | null
+          credited_score: number | null
+          id: string
+          remarks_count: number | null
+          task_id: string
+          task_type: string
+          user_id: string
+        }
+        Insert: {
+          calculated_at?: string | null
+          contribution_weight?: number | null
+          created_at?: string | null
+          credited_score?: number | null
+          id?: string
+          remarks_count?: number | null
+          task_id: string
+          task_type: string
+          user_id: string
+        }
+        Update: {
+          calculated_at?: string | null
+          contribution_weight?: number | null
+          created_at?: string | null
+          credited_score?: number | null
+          id?: string
+          remarks_count?: number | null
+          task_id?: string
+          task_type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       tasks: {
         Row: {
           assignees: Json | null
