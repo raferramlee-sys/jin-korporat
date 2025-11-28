@@ -16,6 +16,7 @@ export const useRoutineTasks = () => {
       const { data, error } = await supabase
         .from("routine_tasks")
         .select("*")
+        .neq("approval_status", "pending") // Filter out pending approval tasks
         .order("created_at", { ascending: false });
 
       if (error) throw error;

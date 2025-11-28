@@ -76,11 +76,6 @@ const Index = () => {
       if (session?.user) {
         checkPasswordChangeRequired(session.user.id);
         fetchUserProfile(session.user.id);
-        
-        // Show approval popup for admins on sign-in if there are pending approvals
-        if (isAdmin && pendingCount > 0) {
-          setShowApprovalPopup(true);
-        }
       }
       setLoading(false);
     });
@@ -92,16 +87,18 @@ const Index = () => {
       if (session?.user) {
         checkPasswordChangeRequired(session.user.id);
         fetchUserProfile(session.user.id);
-        
-        // Show approval popup for admins on sign-in
-        if (isAdmin && pendingCount > 0) {
-          setShowApprovalPopup(true);
-        }
       }
     });
 
     return () => subscription.unsubscribe();
-  }, [isAdmin, pendingCount]);
+  }, []);
+
+  // Separate effect for approval popup timing - only trigger when all values are loaded
+  useEffect(() => {
+    if (isAdmin && pendingCount > 0 && user && !loading) {
+      setShowApprovalPopup(true);
+    }
+  }, [isAdmin, pendingCount, user, loading]);
 
   if (loading) {
     return (
@@ -179,7 +176,7 @@ const Index = () => {
   return (
     <div className="h-screen flex overflow-hidden">
       {/* Sidebar */}
-      <Sidebar activeTab={activeTab} onTabChange={setActiveTab} />
+      <Sidebar activeTab={activeTab} onTabChange={setActiveTab} pendingCount={pendingCount} />
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col overflow-hidden">
