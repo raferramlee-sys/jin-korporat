@@ -11,6 +11,7 @@ import TaskDetailsModal from "@/components/TaskDetailsModal";
 import ProjectTaskModal from "@/components/ProjectTaskModal";
 import UserManagement from "@/components/UserManagement";
 import Performance from "@/pages/Performance";
+import PerformanceSettings from "@/components/PerformanceSettings";
 import Auth from "@/components/Auth";
 import FirstLoginPasswordDialog from "@/components/FirstLoginPasswordDialog";
 import { useRoutineTasks } from "@/hooks/useRoutineTasks";
@@ -152,7 +153,9 @@ const Index = () => {
 
         {/* Content Area */}
         <div className="flex-1 flex gap-6 overflow-hidden">
-          {activeTab === "users" ? (
+          {activeTab === "perf-settings" ? (
+            <PerformanceSettings />
+          ) : activeTab === "users" ? (
             <UserManagement />
           ) : activeTab === "performance" ? (
             <Performance />
@@ -183,11 +186,11 @@ const Index = () => {
             />
           )}
 
-          {showRightSidebar && activeTab !== "users" && activeTab !== "performance" && <RightSidebar />}
+          {showRightSidebar && activeTab !== "users" && activeTab !== "performance" && activeTab !== "perf-settings" && <RightSidebar />}
         </div>
 
         {/* Floating Action Buttons */}
-        {activeTab !== "users" && activeTab !== "performance" && (
+        {activeTab !== "users" && activeTab !== "performance" && activeTab !== "perf-settings" && (
           <>
             <button
               onClick={() => setShowRightSidebar(!showRightSidebar)}

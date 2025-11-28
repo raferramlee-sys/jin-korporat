@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FolderKanban, Trophy, Users, Settings, LogOut } from "lucide-react";
+import { FolderKanban, Trophy, Users, Settings, LogOut, Sliders } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useUserRole } from "@/hooks/useUserRole";
 import { supabase } from "@/integrations/supabase/client";
@@ -39,7 +39,10 @@ const Sidebar = ({ activeTab, onTabChange }: SidebarProps) => {
 
   // Add Users menu only for admins
   const fullMenuItems = isAdmin 
-    ? [...menuItems, { id: "users", icon: Users, label: "Users" }]
+    ? [...menuItems, 
+       { id: "users", icon: Users, label: "Users" },
+       { id: "perf-settings", icon: Sliders, label: "Perf Settings" }
+      ]
     : menuItems;
 
   return (
