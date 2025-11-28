@@ -50,7 +50,7 @@ serve(async (req) => {
       });
     }
 
-    const { email, full_name, department, position, role } = await req.json();
+    const { email, full_name, department, position, role, password } = await req.json();
 
     // Check if user already exists
     const { data: existingAuthUser } = await supabaseAdmin.auth.admin.listUsers();
@@ -75,15 +75,24 @@ serve(async (req) => {
         .eq("id", userId);
 
     } else {
-      // Create new auth user with a default password
-      temporaryPassword = `TempPass${Math.random().toString(36).slice(-8)}!`;
+      // Create new auth user
+      // Use provided password if available (and valid), otherwise generate temporary one
+      const shouldForcePasswordChange = !password || password.length < 6;
+      
+      if (shouldForcePasswordChange) {
+        temporaryPassword = `TempPass${Math.random().toString(36).slice(-8)}!`;
+      }
+      
+      const actualPassword = shouldForcePasswordChange ? temporaryPassword : password;
       
       const { data: newUser, error: createError } = await supabaseAdmin.auth.admin.createUser({
         email,
-        password: temporaryPassword,
+        password: actualPassword,
         email_confirm: true, // Auto-confirm email
         user_metadata: {
           full_name,
+          department: department || null,
+          position: position || null,
         },
       });
 
@@ -96,13 +105,11 @@ serve(async (req) => {
 
       userId = newUser.user.id;
 
-      // Update profile with additional info and set force_password_change flag
+      // Update profile with force_password_change flag if needed
       await supabaseAdmin
         .from("profiles")
         .update({
-          department: department || null,
-          position: position || null,
-          force_password_change: true, // Require password change on first login
+          force_password_change: shouldForcePasswordChange, // Only force if no valid password provided
         })
         .eq("id", userId);
     }
