@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { addDays, addWeeks, addMonths, addYears, setHours, setMinutes, startOfDay } from "date-fns";
 import AssigneesMultiSelect from "./AssigneesMultiSelect";
+import { useUserRole } from "@/hooks/useUserRole";
 
 interface RoutineTaskModalProps {
   open: boolean;
@@ -21,6 +22,7 @@ interface RoutineTaskModalProps {
 
 const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps) => {
   const { toast } = useToast();
+  const { isAdmin } = useUserRole();
   const [loading, setLoading] = useState(false);
   const [profiles, setProfiles] = useState<any[]>([]);
   const [departments, setDepartments] = useState<string[]>([]);
@@ -202,6 +204,7 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
         assignees: formData.assignees,
         department: formData.department,
         progress: formData.progress,
+        approval_status: isAdmin ? 'approved' : 'pending',
       };
 
       if (task) {
@@ -210,17 +213,46 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
           .update(taskData)
           .eq("id", task.id);
         if (error) throw error;
+        
+        toast({
+          title: "Success",
+          description: "Routine task updated successfully",
+        });
       } else {
-        const { error } = await supabase
+        const { data: newTask, error: insertError } = await supabase
           .from("routine_tasks")
-          .insert([taskData]);
-        if (error) throw error;
+          .insert([taskData])
+          .select()
+          .single();
+        if (insertError) throw insertError;
+
+        // Create approval request if non-admin
+        if (!isAdmin && newTask) {
+          const { error: approvalError } = await supabase
+            .from("task_approvals")
+            .insert([{
+              task_id: newTask.id,
+              task_type: 'routine',
+              approval_type: 'task_creation',
+              requested_by: user.id,
+              requested_data: taskData,
+              reason: 'New routine task created',
+            }]);
+
+          if (approvalError) throw approvalError;
+
+          toast({
+            title: "Task submitted for approval",
+            description: "Your routine task is awaiting admin approval.",
+          });
+        } else {
+          toast({
+            title: "Success",
+            description: "Routine task created successfully",
+          });
+        }
       }
 
-      toast({
-        title: "Success",
-        description: `Routine task ${task ? "updated" : "created"} successfully`,
-      });
       onSave();
       onClose();
     } catch (error: any) {

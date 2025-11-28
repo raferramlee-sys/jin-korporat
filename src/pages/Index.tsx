@@ -14,9 +14,13 @@ import PerformanceSettings from "@/components/PerformanceSettings";
 import Auth from "@/components/Auth";
 import FirstLoginPasswordDialog from "@/components/FirstLoginPasswordDialog";
 import UserProfileDialog from "@/components/UserProfileDialog";
+import ApprovalPopup from "@/components/ApprovalPopup";
+import Approvals from "@/pages/Approvals";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useRoutineTasks } from "@/hooks/useRoutineTasks";
 import { useTasks } from "@/hooks/useTasks";
+import { useApprovals } from "@/hooks/useApprovals";
+import { useUserRole } from "@/hooks/useUserRole";
 import { supabase } from "@/integrations/supabase/client";
 
 const Index = () => {
@@ -33,6 +37,7 @@ const Index = () => {
   const [forcePasswordChange, setForcePasswordChange] = useState(false);
   const [showProfileDialog, setShowProfileDialog] = useState(false);
   const [userProfile, setUserProfile] = useState<any>(null);
+  const [showApprovalPopup, setShowApprovalPopup] = useState(false);
   const [filters, setFilters] = useState({
     department: 'all',
     assignee: 'all',
@@ -42,6 +47,8 @@ const Index = () => {
   
   const { tasks: routineTasks, fetchTasks: fetchRoutineTasks, updateTaskStatus, deleteTask } = useRoutineTasks();
   const { tasks: projectTasks, createTask, updateTask, deleteTask: deleteProjectTask, duplicateTask, fetchTasks: fetchProjectTasks } = useTasks();
+  const { approvals, pendingCount, approveRequest, rejectRequest } = useApprovals();
+  const { isAdmin } = useUserRole();
 
   useEffect(() => {
     const checkPasswordChangeRequired = async (userId: string) => {
@@ -69,6 +76,11 @@ const Index = () => {
       if (session?.user) {
         checkPasswordChangeRequired(session.user.id);
         fetchUserProfile(session.user.id);
+        
+        // Show approval popup for admins on sign-in if there are pending approvals
+        if (isAdmin && pendingCount > 0) {
+          setShowApprovalPopup(true);
+        }
       }
       setLoading(false);
     });
@@ -80,11 +92,16 @@ const Index = () => {
       if (session?.user) {
         checkPasswordChangeRequired(session.user.id);
         fetchUserProfile(session.user.id);
+        
+        // Show approval popup for admins on sign-in
+        if (isAdmin && pendingCount > 0) {
+          setShowApprovalPopup(true);
+        }
       }
     });
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [isAdmin, pendingCount]);
 
   if (loading) {
     return (
@@ -171,7 +188,9 @@ const Index = () => {
 
         {/* Content Area */}
         <div className="flex-1 flex gap-6 overflow-hidden">
-          {activeTab === "perf-settings" ? (
+          {activeTab === "approvals" ? (
+            <Approvals />
+          ) : activeTab === "perf-settings" ? (
             <PerformanceSettings />
           ) : activeTab === "users" ? (
             <UserManagement />
@@ -299,6 +318,14 @@ const Index = () => {
       <UserProfileDialog
         open={showProfileDialog}
         onClose={() => setShowProfileDialog(false)}
+      />
+
+      <ApprovalPopup
+        open={showApprovalPopup}
+        onClose={() => setShowApprovalPopup(false)}
+        approvals={approvals}
+        onApprove={approveRequest}
+        onReject={rejectRequest}
       />
     </div>
   );

@@ -9,6 +9,7 @@ import { Slider } from "@/components/ui/slider";
 import { supabase } from "@/integrations/supabase/client";
 import AssigneesMultiSelect from "./AssigneesMultiSelect";
 import { useToast } from "@/hooks/use-toast";
+import { useUserRole } from "@/hooks/useUserRole";
 
 interface ProjectTaskModalProps {
   open: boolean;
@@ -19,6 +20,7 @@ interface ProjectTaskModalProps {
 
 const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps) => {
   const { toast } = useToast();
+  const { isAdmin } = useUserRole();
   const [profiles, setProfiles] = useState<any[]>([]);
   const [departments, setDepartments] = useState<string[]>([]);
   const [formData, setFormData] = useState({
@@ -197,6 +199,7 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
           assignees: formData.assignees,
           department: formData.department,
           user_id: user.id,
+          approval_status: isAdmin ? 'approved' : 'pending', // Non-admin tasks need approval
         };
 
         if (formData.due_date) {
@@ -211,9 +214,46 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
 
         if (task) {
           taskData.id = task.id;
-        }
+          onSave(taskData); // Update existing task
+        } else {
+          // Insert new task
+          const { data: newTask, error: insertError } = await supabase
+            .from("tasks")
+            .insert([taskData])
+            .select()
+            .single();
 
-        onSave(taskData);
+          if (insertError) throw insertError;
+
+          // Create approval request if non-admin
+          if (!isAdmin && newTask) {
+            const { error: approvalError } = await supabase
+              .from("task_approvals")
+              .insert([{
+                task_id: newTask.id,
+                task_type: 'project',
+                approval_type: 'task_creation',
+                requested_by: user.id,
+                requested_data: taskData,
+                reason: 'New project task created',
+              }]);
+
+            if (approvalError) throw approvalError;
+
+            toast({
+              title: "Task submitted for approval",
+              description: "Your task is awaiting admin approval.",
+            });
+          } else {
+            toast({
+              title: "Task created",
+              description: "Project task created successfully.",
+            });
+          }
+
+          // Call onSave without passing taskData since we handled insert ourselves
+          onSave({ _taskCreated: true });
+        }
       }
       
       onClose();
