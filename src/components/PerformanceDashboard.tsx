@@ -32,18 +32,27 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
       const startDate = new Date(selectedYear, selectedMonth - 1, 1);
       const endDate = new Date(selectedYear, selectedMonth, 0, 23, 59, 59);
 
-      // Get tasks assigned to user
+      // Get user's email first
+      const { data: userProfile } = await supabase
+        .from("profiles")
+        .select("email")
+        .eq("id", userId)
+        .single();
+
+      const userEmail = userProfile?.email;
+
+      // Get tasks assigned to user (by user_id OR email in assignees)
       const { data: projectTasks } = await supabase
         .from("tasks")
         .select("id, status, assignees")
-        .or(`user_id.eq.${userId},assignees.cs.["${userId}"]`)
+        .or(`user_id.eq.${userId},assignees.cs.["${userEmail}"]`)
         .gte("created_at", startDate.toISOString())
         .lte("created_at", endDate.toISOString());
 
       const { data: routineTasks } = await supabase
         .from("routine_tasks")
         .select("id, status, assignees")
-        .or(`user_id.eq.${userId},assignees.cs.["${userId}"]`)
+        .or(`user_id.eq.${userId},assignees.cs.["${userEmail}"]`)
         .gte("created_at", startDate.toISOString())
         .lte("created_at", endDate.toISOString());
 
