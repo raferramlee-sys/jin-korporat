@@ -1,6 +1,5 @@
-import { Calendar, Users, Zap, TrendingUp, Copy, AlertCircle, Edit3 } from "lucide-react";
+import { Calendar, Users, Zap, TrendingUp, Copy, AlertCircle, Edit3, Image as ImageIcon } from "lucide-react";
 import { Badge } from "./ui/badge";
-import { Slider } from "./ui/slider";
 import { Button } from "./ui/button";
 import { format, differenceInDays, differenceInHours, differenceInMinutes } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
@@ -8,9 +7,11 @@ import { formatTaskForClipboard, copyToClipboard } from "@/utils/clipboardFormat
 import { cn } from "@/lib/utils";
 import { ProgressUpdateDialog } from "./ProgressUpdateDialog";
 import { DueDateExtensionModal } from "./DueDateExtensionModal";
+import { CircularProgress } from "./ui/circular-progress";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./ui/tooltip";
+import { Dialog, DialogContent } from "./ui/dialog";
 
 interface RoutineTaskCardProps {
   id: string;
@@ -61,6 +62,8 @@ const RoutineTaskCard = ({
     progress_value: number;
     user_name?: string;
   } | null>(null);
+  const [completionImage, setCompletionImage] = useState<string | null>(null);
+  const [imageDialogOpen, setImageDialogOpen] = useState(false);
 
   useEffect(() => {
     const checkAdmin = async () => {
@@ -86,6 +89,7 @@ const RoutineTaskCard = ({
           remark,
           created_at,
           progress_value,
+          image_url,
           profiles!inner(full_name)
         `)
         .eq("task_id", id)
@@ -105,6 +109,27 @@ const RoutineTaskCard = ({
     };
     fetchLatestRemark();
   }, [id]);
+
+  useEffect(() => {
+    const fetchCompletionImage = async () => {
+      const { data } = await supabase
+        .from("progress_remarks")
+        .select("image_url")
+        .eq("task_id", id)
+        .eq("task_type", "routine")
+        .eq("progress_value", 100)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      
+      if (data?.image_url) {
+        setCompletionImage(data.image_url);
+      }
+    };
+    if (progress === 100 && status === "done") {
+      fetchCompletionImage();
+    }
+  }, [id, progress, status]);
 
   const priorityColors = {
     high: "border-red-500/50 bg-red-500/10",
@@ -318,27 +343,41 @@ const RoutineTaskCard = ({
         )}
       </div>
 
-      {/* Progress Slider */}
-      <div className="mb-3 space-y-2">
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span>Progress</span>
-          <span>{progress}%</span>
-        </div>
+      {/* Circular Progress */}
+      <div className="mb-3 flex items-center justify-between">
         <div 
           onClick={(e) => {
             e.stopPropagation();
             setProgressDialogOpen(true);
           }}
-          className="py-1 relative z-10 cursor-pointer"
+          className="cursor-pointer hover:scale-105 transition-transform"
           title="Click to update progress with remark"
         >
-          <Slider
-            value={[progress]}
-            max={100}
-            step={5}
-            className="pointer-events-none"
-          />
+          <CircularProgress value={progress} size={70} strokeWidth={6} />
         </div>
+        
+        {/* Completion Image Thumbnail */}
+        {completionImage && progress === 100 && (
+          <div 
+            onClick={(e) => {
+              e.stopPropagation();
+              setImageDialogOpen(true);
+            }}
+            className="relative w-24 h-24 rounded-lg overflow-hidden border-2 border-primary/50 cursor-pointer hover:border-primary transition-colors group"
+          >
+            <img
+              src={completionImage}
+              alt="Completion proof"
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+              <ImageIcon className="w-6 h-6 text-white" />
+            </div>
+            <Badge className="absolute bottom-1 left-1 right-1 text-[10px] bg-primary/90 text-white justify-center">
+              📷 Proof
+            </Badge>
+          </div>
+        )}
       </div>
 
       {/* Latest Remark */}
@@ -440,6 +479,17 @@ const RoutineTaskCard = ({
         taskTitle={title}
         currentDueDate={dueDate}
       />
+
+      {/* Image Lightbox Dialog */}
+      <Dialog open={imageDialogOpen} onOpenChange={setImageDialogOpen}>
+        <DialogContent className="max-w-3xl">
+          <img
+            src={completionImage || ""}
+            alt="Completion proof"
+            className="w-full h-auto rounded-lg"
+          />
+        </DialogContent>
+      </Dialog>
     </>
   );
 };

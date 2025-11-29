@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
+import { Upload, X, Camera, Image as ImageIcon } from "lucide-react";
 
 interface ProgressUpdateDialogProps {
   open: boolean;
@@ -54,12 +55,22 @@ export const ProgressUpdateDialog = ({
   const [showAllRemarks, setShowAllRemarks] = useState(false);
   const [allRemarks, setAllRemarks] = useState<RemarkWithUser[]>([]);
   const [totalRemarksCount, setTotalRemarksCount] = useState(0);
+  const [uploadedImage, setUploadedImage] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
   const { toast } = useToast();
 
   // Sync slider with current progress when dialog opens or progress changes
   useEffect(() => {
     setSliderProgress(currentProgress);
   }, [currentProgress, open]);
+
+  // Prefill remark with task description when dialog opens
+  useEffect(() => {
+    if (open && taskDescription) {
+      setRemark(`${taskDescription}\n\n[Fill details here]`);
+    }
+  }, [open, taskDescription]);
 
   // Fetch recent remarks when dialog opens
   useEffect(() => {
@@ -141,6 +152,63 @@ export const ProgressUpdateDialog = ({
     setShowAllRemarks(!showAllRemarks);
   };
 
+  const handleImageUpload = async (file: File) => {
+    setUploading(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}/${Date.now()}.${fileExt}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('completion-proofs')
+        .upload(fileName, file);
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('completion-proofs')
+        .getPublicUrl(fileName);
+
+      return publicUrl;
+    } catch (error: any) {
+      toast({
+        title: "Upload Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+      throw error;
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (!file.type.startsWith('image/')) {
+        toast({
+          title: "Invalid File",
+          description: "Please select an image file",
+          variant: "destructive",
+        });
+        return;
+      }
+      setUploadedImage(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleRemoveImage = () => {
+    setUploadedImage(null);
+    setImagePreview(null);
+  };
+
   const handleSubmit = async () => {
     if (!remark.trim()) {
       toast({
@@ -149,6 +217,22 @@ export const ProgressUpdateDialog = ({
         variant: "destructive",
       });
       return;
+    }
+
+    // Check if image is required for 100% completion
+    if (sliderProgress === 100 && !uploadedImage) {
+      toast({
+        title: "Image Required",
+        description: "Please upload a screenshot or image as proof of completion.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Upload image if provided
+    let imageUrl: string | null = null;
+    if (uploadedImage) {
+      imageUrl = await handleImageUpload(uploadedImage);
     }
 
     // Check if user is trying to mark task as 100% complete when approval is required
@@ -166,6 +250,7 @@ export const ProgressUpdateDialog = ({
             user_id: user.id,
             remark: remark,
             progress_value: sliderProgress,
+            image_url: imageUrl,
           });
 
         if (remarkError) throw remarkError;
@@ -218,6 +303,7 @@ export const ProgressUpdateDialog = ({
             user_id: user.id,
             remark: remark,
             progress_value: sliderProgress,
+            image_url: imageUrl,
           });
 
         if (error) throw error;
@@ -247,6 +333,8 @@ export const ProgressUpdateDialog = ({
     setSliderProgress(currentProgress);
     setShowAllRemarks(false);
     setAllRemarks([]);
+    setUploadedImage(null);
+    setImagePreview(null);
   };
 
   const isRemarkEntered = remark.trim().length > 0;
@@ -365,14 +453,67 @@ export const ProgressUpdateDialog = ({
                 : "⚠️ Enter a remark above to enable progress slider"}
             </p>
           </div>
+
+          {/* Image Upload Section - Required for 100% completion */}
+          {sliderProgress === 100 && (
+            <div className="space-y-2 glass p-4 rounded-lg border-2 border-primary/50">
+              <Label className="text-primary font-semibold flex items-center gap-2">
+                <Camera className="w-4 h-4" />
+                Completion Proof * (Required)
+              </Label>
+              <p className="text-xs text-muted-foreground mb-2">
+                Upload a screenshot or photo as proof of task completion
+              </p>
+              
+              {!imagePreview ? (
+                <div className="relative">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={handleFileSelect}
+                    className="hidden"
+                    id="image-upload"
+                  />
+                  <label
+                    htmlFor="image-upload"
+                    className="flex flex-col items-center justify-center border-2 border-dashed border-primary/50 rounded-lg p-6 cursor-pointer hover:border-primary transition-colors"
+                  >
+                    <Upload className="w-8 h-8 text-primary mb-2" />
+                    <span className="text-sm text-muted-foreground">Click to upload or take photo</span>
+                    <span className="text-xs text-muted-foreground mt-1">PNG, JPG up to 10MB</span>
+                  </label>
+                </div>
+              ) : (
+                <div className="relative rounded-lg overflow-hidden border-2 border-primary/50">
+                  <img
+                    src={imagePreview}
+                    alt="Completion proof"
+                    className="w-full h-48 object-cover"
+                  />
+                  <Button
+                    variant="destructive"
+                    size="icon"
+                    className="absolute top-2 right-2"
+                    onClick={handleRemoveImage}
+                  >
+                    <X className="w-4 h-4" />
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={handleClose}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit}>
-            Save Update
+          <Button 
+            onClick={handleSubmit} 
+            disabled={uploading || (sliderProgress === 100 && !uploadedImage)}
+          >
+            {uploading ? "Uploading..." : "Save Update"}
           </Button>
         </DialogFooter>
       </DialogContent>
