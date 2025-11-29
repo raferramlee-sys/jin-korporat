@@ -107,6 +107,15 @@ const ResetPassword = () => {
 
       if (error) throw error;
 
+      // Clear force_password_change flag if it exists
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        await supabase
+          .from("profiles")
+          .update({ force_password_change: false })
+          .eq("id", user.id);
+      }
+
       // Sign out to clear the recovery session
       await supabase.auth.signOut();
 
