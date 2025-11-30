@@ -7,7 +7,6 @@ import { formatTaskForClipboard, copyToClipboard } from "@/utils/clipboardFormat
 import { cn } from "@/lib/utils";
 import { ProgressUpdateDialog } from "./ProgressUpdateDialog";
 import { DueDateExtensionModal } from "./DueDateExtensionModal";
-import { DependencyRequestModal } from "./DependencyRequestModal";
 import { CompletedTaskSummaryDialog } from "./CompletedTaskSummaryDialog";
 import { CircularProgress } from "./ui/circular-progress";
 import { useState, useEffect } from "react";
@@ -22,7 +21,7 @@ interface RoutineTaskCardProps {
   priority?: "high" | "medium" | "low" | "reminder";
   difficulty?: "easy" | "moderate" | "hard" | "very_hard";
   status?: string;
-  cycleType: "daily" | "weekly" | "monthly" | "yearly";
+  cycleType: "daily" | "every_3_days" | "weekly" | "monthly" | "quarterly" | "yearly";
   dueDate: string;
   nextResetDate: string;
   createdAt?: string;
@@ -72,7 +71,6 @@ const RoutineTaskCard = ({
   const [progressDialogOpen, setProgressDialogOpen] = useState(false);
   const [summaryDialogOpen, setSummaryDialogOpen] = useState(false);
   const [extensionModalOpen, setExtensionModalOpen] = useState(false);
-  const [dependencyModalOpen, setDependencyModalOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [latestRemark, setLatestRemark] = useState<{
     remark: string;
@@ -489,40 +487,6 @@ const RoutineTaskCard = ({
         </div>
       )}
 
-      {/* Third-Party Dependency Section */}
-      <div className="mb-3 space-y-2">
-        {!hasDependency && status !== "done" && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              setDependencyModalOpen(true);
-            }}
-            className="w-full text-xs h-8 border-dashed hover:border-solid"
-          >
-            🔗 Request Third-Party Dependency
-          </Button>
-        )}
-        
-        {/* Third-Party Dependency Status Badges */}
-        {hasDependency && dependencyStatus === 'pending' && (
-          <Badge className="bg-yellow-500/20 text-yellow-400 text-xs w-full justify-center py-1.5">
-            🔗 Dependency Pending Approval
-          </Badge>
-        )}
-        {hasDependency && dependencyStatus === 'approved' && dependencyName && (
-          <Badge className="bg-blue-500/20 text-blue-400 text-xs w-full justify-center py-1.5" title="Late penalty waived">
-            🔗 Waiting for: {dependencyName} ✓
-          </Badge>
-        )}
-        {hasDependency && dependencyStatus === 'rejected' && (
-          <Badge className="bg-red-500/20 text-red-400 text-xs w-full justify-center py-1.5">
-            ❌ Dependency Rejected
-          </Badge>
-        )}
-      </div>
-
       {/* Cycle Type Badge */}
       <div className="flex items-center gap-2 mb-3">
         <Badge className={`${cycleColors[cycleType]} text-xs font-medium`}>
@@ -680,14 +644,6 @@ const RoutineTaskCard = ({
         taskType="routine"
         taskTitle={title}
         currentDueDate={dueDate}
-      />
-
-      <DependencyRequestModal
-        open={dependencyModalOpen}
-        onOpenChange={setDependencyModalOpen}
-        taskId={id}
-        taskType="routine"
-        taskTitle={title}
       />
 
       <CompletedTaskSummaryDialog

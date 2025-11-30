@@ -87,6 +87,15 @@ serve(async (req) => {
           dueDate.setDate(dueDate.getDate() + 1);
           break;
         }
+        case "every_3_days": {
+          const [resetHour, resetMin] = config.reset_time.split(":").map(Number);
+          const [dueHour, dueMin] = config.due_time.split(":").map(Number);
+          nextReset.setHours(resetHour, resetMin, 0, 0);
+          nextReset.setDate(nextReset.getDate() + 3);
+          dueDate.setHours(dueHour, dueMin, 0, 0);
+          dueDate.setDate(dueDate.getDate() + 3);
+          break;
+        }
         case "weekly": {
           nextReset.setDate(nextReset.getDate() + 7);
           dueDate.setDate(dueDate.getDate() + 7);
@@ -96,6 +105,13 @@ serve(async (req) => {
           nextReset.setMonth(nextReset.getMonth() + 1);
           nextReset.setDate(config.reset_date);
           dueDate.setMonth(dueDate.getMonth() + 1);
+          dueDate.setDate(config.due_date);
+          break;
+        }
+        case "quarterly": {
+          nextReset.setMonth(nextReset.getMonth() + 3);
+          nextReset.setDate(config.reset_date);
+          dueDate.setMonth(dueDate.getMonth() + 3);
           dueDate.setDate(config.due_date);
           break;
         }
