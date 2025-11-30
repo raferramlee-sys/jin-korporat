@@ -14,7 +14,7 @@ interface Task {
   title: string;
   description?: string;
   priority?: "high" | "medium" | "low";
-  status?: "todo" | "in_progress" | "done";
+  status?: "todo" | "in_progress" | "done" | "third_party";
   due_date?: string;
   progress?: number;
   assignees?: string[];
@@ -81,6 +81,7 @@ const KanbanBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange, 
   const todoTasks = filteredTasks.filter((t) => t.status === "todo" || t.progress === 0);
   const inProgressTasks = filteredTasks.filter((t) => t.status === "in_progress" || (t.progress! > 0 && t.progress! < 100));
   const doneTasks = filteredTasks.filter((t) => t.status === "done" || t.progress === 100);
+  const thirdPartyTasks = filteredTasks.filter((t) => t.status === "third_party");
 
   const handleCopyAllTasks = async () => {
     const text = formatAllTasksForClipboard(filteredTasks, "project", "Project Management");
@@ -153,6 +154,16 @@ const KanbanBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange, 
             count={doneTasks.length} 
             color="success" 
             tasks={doneTasks}
+            onTaskClick={onTaskClick}
+            onAddTask={onAddTask}
+            onProgressUpdate={onProgressUpdate}
+            onDuplicate={onDuplicate}
+          />
+          <KanbanColumn 
+            title="Third Party" 
+            count={thirdPartyTasks.length} 
+            color="warning" 
+            tasks={thirdPartyTasks}
             onTaskClick={onTaskClick}
             onAddTask={onAddTask}
             onProgressUpdate={onProgressUpdate}

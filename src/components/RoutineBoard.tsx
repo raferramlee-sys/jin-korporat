@@ -15,8 +15,8 @@ interface RoutineTask {
   title: string;
   description?: string;
   priority: "high" | "medium" | "low";
-  status: "todo" | "in_progress" | "done";
-  cycle_type: "daily" | "weekly" | "monthly" | "yearly";
+  status: "todo" | "in_progress" | "done" | "reminder";
+  cycle_type: "daily" | "every_3_days" | "weekly" | "monthly" | "quarterly" | "yearly";
   due_date: string;
   next_reset_date: string;
   updated_at?: string;
@@ -43,7 +43,7 @@ interface RoutineBoardProps {
   onDuplicate?: (task: any) => void;
 }
 
-type CycleFilter = "all" | "daily" | "weekly" | "monthly" | "quarterly" | "yearly";
+type CycleFilter = "all" | "daily" | "every_3_days" | "weekly" | "monthly" | "quarterly" | "yearly";
 
 const RoutineBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange, onProgressUpdate, onDuplicate }: RoutineBoardProps) => {
   const [cycleFilter, setCycleFilter] = useState<CycleFilter>("all");
@@ -95,6 +95,7 @@ const RoutineBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange,
   const todoTasks = filteredTasks.filter((t) => t.status === "todo");
   const inProgressTasks = filteredTasks.filter((t) => t.status === "in_progress");
   const doneTasks = filteredTasks.filter((t) => t.status === "done");
+  const reminderTasks = filteredTasks.filter((t) => t.status === "reminder");
 
   const handleCopyAllTasks = async () => {
     const pageTitle = `Routine Tasks - ${cycleFilter.charAt(0).toUpperCase() + cycleFilter.slice(1)}`;
@@ -119,6 +120,7 @@ const RoutineBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange,
       primary: "bg-primary/20 text-primary",
       secondary: "bg-secondary/20 text-secondary",
       success: "bg-green-500/20 text-green-400",
+      info: "bg-blue-500/20 text-blue-400",
     };
 
     return (
@@ -194,6 +196,9 @@ const RoutineBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange,
             <TabsTrigger value="daily" className="data-[state=active]:glow text-xs md:text-sm">
               Daily
             </TabsTrigger>
+            <TabsTrigger value="every_3_days" className="data-[state=active]:glow text-xs md:text-sm">
+              Every 3 Days
+            </TabsTrigger>
             <TabsTrigger value="weekly" className="data-[state=active]:glow text-xs md:text-sm">
               Weekly
             </TabsTrigger>
@@ -223,6 +228,7 @@ const RoutineBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange,
           <Column title="To Do" count={todoTasks.length} color="primary" tasks={todoTasks} />
           <Column title="In Progress" count={inProgressTasks.length} color="secondary" tasks={inProgressTasks} />
           <Column title="Done" count={doneTasks.length} color="success" tasks={doneTasks} />
+          <Column title="Reminder" count={reminderTasks.length} color="info" tasks={reminderTasks} />
         </div>
       </div>
     </div>

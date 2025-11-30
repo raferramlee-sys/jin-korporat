@@ -57,17 +57,24 @@ export const useApprovals = () => {
         if (approval.requested_data?.dependency_request) {
           // Update task with dependency information
           const table = approval.task_type === 'project' ? 'tasks' : 'routine_tasks';
+          const updateData: any = {
+            has_third_party_dependency: true,
+            dependency_name: approval.requested_data.dependency_name,
+            dependency_type: approval.requested_data.dependency_type,
+            dependency_description: approval.requested_data.dependency_description,
+            dependency_status: 'approved',
+            dependency_approved_by: user.id,
+            dependency_approved_at: new Date().toISOString(),
+          };
+          
+          // Move project tasks to third_party stage when dependency is approved
+          if (approval.task_type === 'project') {
+            updateData.status = 'third_party';
+          }
+          
           const { error: taskError } = await supabase
             .from(table)
-            .update({
-              has_third_party_dependency: true,
-              dependency_name: approval.requested_data.dependency_name,
-              dependency_type: approval.requested_data.dependency_type,
-              dependency_description: approval.requested_data.dependency_description,
-              dependency_status: 'approved',
-              dependency_approved_by: user.id,
-              dependency_approved_at: new Date().toISOString(),
-            })
+            .update(updateData)
             .eq("id", approval.task_id);
 
           if (taskError) throw taskError;

@@ -1211,7 +1211,13 @@ export type Database = {
         | "due_date_change"
         | "completion"
         | "due_date_extension"
-      cycle_type: "daily" | "weekly" | "monthly" | "yearly"
+      cycle_type:
+        | "daily"
+        | "weekly"
+        | "monthly"
+        | "yearly"
+        | "every_3_days"
+        | "quarterly"
       page_type:
         | "projects"
         | "daily"
@@ -1221,7 +1227,7 @@ export type Database = {
         | "quarterly"
       task_difficulty: "easy" | "moderate" | "hard" | "very_hard"
       task_priority: "high" | "medium" | "low" | "reminder"
-      task_status: "todo" | "in_progress" | "done"
+      task_status: "todo" | "in_progress" | "done" | "third_party" | "reminder"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1357,7 +1363,14 @@ export const Constants = {
         "completion",
         "due_date_extension",
       ],
-      cycle_type: ["daily", "weekly", "monthly", "yearly"],
+      cycle_type: [
+        "daily",
+        "weekly",
+        "monthly",
+        "yearly",
+        "every_3_days",
+        "quarterly",
+      ],
       page_type: [
         "projects",
         "daily",
@@ -1368,7 +1381,7 @@ export const Constants = {
       ],
       task_difficulty: ["easy", "moderate", "hard", "very_hard"],
       task_priority: ["high", "medium", "low", "reminder"],
-      task_status: ["todo", "in_progress", "done"],
+      task_status: ["todo", "in_progress", "done", "third_party", "reminder"],
     },
   },
 } as const

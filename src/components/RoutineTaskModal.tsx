@@ -31,7 +31,7 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
     description: "",
     priority: "medium" as "high" | "medium" | "low",
     difficulty: "moderate" as "easy" | "moderate" | "hard" | "very_hard",
-    cycleType: "daily" as "daily" | "weekly" | "monthly" | "yearly",
+    cycleType: "daily" as "daily" | "every_3_days" | "weekly" | "monthly" | "quarterly" | "yearly",
     resetTime: "08:00",
     dueTime: "17:00",
     resetDay: "1",
@@ -159,12 +159,25 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
         if (nextReset <= now) nextReset = addDays(nextReset, 1);
         if (dueDate <= now) dueDate = addDays(dueDate, 1);
         break;
+      case "every_3_days":
+        const [resetHour3d, resetMin3d] = formData.resetTime.split(":").map(Number);
+        const [dueHour3d, dueMin3d] = formData.dueTime.split(":").map(Number);
+        nextReset = setMinutes(setHours(nextReset, resetHour3d), resetMin3d);
+        dueDate = setMinutes(setHours(dueDate, dueHour3d), dueMin3d);
+        if (nextReset <= now) nextReset = addDays(nextReset, 3);
+        if (dueDate <= now) dueDate = addDays(dueDate, 3);
+        break;
       case "weekly":
         nextReset = addWeeks(nextReset, 1);
         dueDate = addDays(nextReset, parseInt(formData.dueDay) - parseInt(formData.resetDay));
         break;
       case "monthly":
         nextReset = addMonths(nextReset, 1);
+        nextReset = new Date(nextReset.getFullYear(), nextReset.getMonth(), parseInt(formData.resetDate));
+        dueDate = new Date(nextReset.getFullYear(), nextReset.getMonth(), parseInt(formData.dueDate));
+        break;
+      case "quarterly":
+        nextReset = addMonths(nextReset, 3);
         nextReset = new Date(nextReset.getFullYear(), nextReset.getMonth(), parseInt(formData.resetDate));
         dueDate = new Date(nextReset.getFullYear(), nextReset.getMonth(), parseInt(formData.dueDate));
         break;
@@ -196,13 +209,13 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
       const { nextReset, dueDate } = calculateNextDates();
 
       const cycleConfig: any = {};
-      if (formData.cycleType === "daily") {
+      if (formData.cycleType === "daily" || formData.cycleType === "every_3_days") {
         cycleConfig.reset_time = formData.resetTime;
         cycleConfig.due_time = formData.dueTime;
       } else if (formData.cycleType === "weekly") {
         cycleConfig.reset_day = parseInt(formData.resetDay);
         cycleConfig.due_day = parseInt(formData.dueDay);
-      } else if (formData.cycleType === "monthly") {
+      } else if (formData.cycleType === "monthly" || formData.cycleType === "quarterly") {
         cycleConfig.reset_date = parseInt(formData.resetDate);
         cycleConfig.due_date = parseInt(formData.dueDate);
       } else if (formData.cycleType === "yearly") {
@@ -410,8 +423,10 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="daily">Daily</SelectItem>
+                <SelectItem value="every_3_days">Every 3 Days</SelectItem>
                 <SelectItem value="weekly">Weekly</SelectItem>
                 <SelectItem value="monthly">Monthly</SelectItem>
+                <SelectItem value="quarterly">Quarterly</SelectItem>
                 <SelectItem value="yearly">Yearly</SelectItem>
               </SelectContent>
             </Select>
@@ -468,6 +483,27 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
             </div>
           )}
 
+          {formData.cycleType === "every_3_days" && (
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Reset Time</Label>
+                <Input
+                  type="time"
+                  value={formData.resetTime}
+                  onChange={(e) => setFormData({ ...formData, resetTime: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label>Due Time</Label>
+                <Input
+                  type="time"
+                  value={formData.dueTime}
+                  onChange={(e) => setFormData({ ...formData, dueTime: e.target.value })}
+                />
+              </div>
+            </div>
+          )}
+
           {formData.cycleType === "weekly" && (
             <div className="grid grid-cols-2 gap-4">
               <div>
@@ -493,7 +529,7 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
             </div>
           )}
 
-          {formData.cycleType === "monthly" && (
+          {(formData.cycleType === "monthly" || formData.cycleType === "quarterly") && (
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label>Reset Date</Label>
