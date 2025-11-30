@@ -7,6 +7,7 @@ import { formatTaskForClipboard, copyToClipboard } from "@/utils/clipboardFormat
 import { cn } from "@/lib/utils";
 import { ProgressUpdateDialog } from "./ProgressUpdateDialog";
 import { DueDateExtensionModal } from "./DueDateExtensionModal";
+import { CompletedTaskSummaryDialog } from "./CompletedTaskSummaryDialog";
 import { CircularProgress } from "./ui/circular-progress";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -56,6 +57,7 @@ const TaskCard = ({
 }: TaskCardProps) => {
   const { toast } = useToast();
   const [progressDialogOpen, setProgressDialogOpen] = useState(false);
+  const [summaryDialogOpen, setSummaryDialogOpen] = useState(false);
   const [extensionModalOpen, setExtensionModalOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [latestRemark, setLatestRemark] = useState<{
@@ -326,7 +328,13 @@ const TaskCard = ({
         <Tooltip>
           <TooltipTrigger asChild>
             <div
-        onClick={() => setProgressDialogOpen(true)}
+        onClick={() => {
+          if (status === "done") {
+            setSummaryDialogOpen(true);
+          } else {
+            setProgressDialogOpen(true);
+          }
+        }}
         className={cn(
           "glass card-glow p-4 rounded-xl hover:bg-card/80 transition-all cursor-pointer group animate-fade-in border-2",
           priorityColors[priority]
@@ -437,10 +445,14 @@ const TaskCard = ({
         <div 
           onClick={(e) => {
             e.stopPropagation();
-            setProgressDialogOpen(true);
+            if (status === "done") {
+              setSummaryDialogOpen(true);
+            } else {
+              setProgressDialogOpen(true);
+            }
           }}
           className="cursor-pointer hover:scale-105 transition-transform"
-          title="Click to update progress with remark"
+          title={status === "done" ? "View completion summary" : "Click to update progress with remark"}
         >
           <CircularProgress value={progress} size={70} strokeWidth={6} />
         </div>
@@ -573,6 +585,21 @@ const TaskCard = ({
         taskType="project"
         taskTitle={title}
         currentDueDate={dueDate}
+      />
+
+      <CompletedTaskSummaryDialog
+        open={summaryDialogOpen}
+        onOpenChange={setSummaryDialogOpen}
+        taskId={id}
+        taskType="project"
+        taskTitle={title}
+        taskDescription={description}
+        taskPriority={priority}
+        taskDifficulty={difficulty}
+        taskDepartment={department}
+        dueDate={dueDate}
+        completedAt={updatedAt}
+        createdAt={createdAt}
       />
 
       {/* Image Lightbox Dialog */}
