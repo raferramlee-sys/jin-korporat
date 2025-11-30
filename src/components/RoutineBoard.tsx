@@ -19,6 +19,7 @@ interface RoutineTask {
   cycle_type: "daily" | "weekly" | "monthly" | "yearly";
   due_date: string;
   next_reset_date: string;
+  updated_at?: string;
   assignees?: string[];
   tags?: string[];
   streak?: number;
@@ -140,6 +141,7 @@ const RoutineBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange,
               cycleType={task.cycle_type}
               dueDate={task.due_date}
               nextResetDate={task.next_reset_date}
+              updatedAt={task.updated_at}
               assignees={task.assignees}
               tags={task.tags}
               streak={task.streak}

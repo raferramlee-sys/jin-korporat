@@ -24,6 +24,7 @@ interface RoutineTaskCardProps {
   dueDate: string;
   nextResetDate: string;
   createdAt?: string;
+  updatedAt?: string;
   assignees?: string[];
   tags?: string[];
   streak?: number;
@@ -46,6 +47,7 @@ const RoutineTaskCard = ({
   dueDate,
   nextResetDate,
   createdAt,
+  updatedAt,
   assignees = [],
   tags = [],
   streak = 0,
@@ -184,8 +186,27 @@ const RoutineTaskCard = ({
     return "Overdue";
   };
 
+  const getCompletionTiming = () => {
+    if (status !== "done" || !dueDate || !updatedAt) return null;
+    const dueTime = new Date(dueDate);
+    const completedTime = new Date(updatedAt);
+    const diffHours = differenceInHours(dueTime, completedTime);
+    
+    if (diffHours > 0) {
+      const diffDays = Math.floor(diffHours / 24);
+      if (diffDays > 0) return { text: `Completed ${diffDays}d early`, isEarly: true };
+      return { text: `Completed ${diffHours}h early`, isEarly: true };
+    } else {
+      const lateHours = Math.abs(diffHours);
+      const lateDays = Math.floor(lateHours / 24);
+      if (lateDays > 0) return { text: `Overdue by ${lateDays}d`, isEarly: false };
+      return { text: `Overdue by ${lateHours}h`, isEarly: false };
+    }
+  };
+
   const timeUntilDue = getTimeUntilDue();
   const isUrgent = timeUntilDue && (timeUntilDue.includes("h") || timeUntilDue.includes("m") || timeUntilDue === "Overdue");
+  const completionTiming = getCompletionTiming();
 
   const handleCopy = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -336,6 +357,16 @@ const RoutineTaskCard = ({
             {priority === "reminder" && (
               <Badge className="text-xs bg-gray-500/20 text-gray-400">
                 📝 Reminder
+              </Badge>
+            )}
+            {completionTiming && (
+              <Badge
+                className={cn(
+                  "text-xs",
+                  completionTiming.isEarly ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"
+                )}
+              >
+                {completionTiming.isEarly ? "✅" : "⚠️"} {completionTiming.text}
               </Badge>
             )}
             {timeUntilDue && status !== "done" && priority !== "reminder" && (

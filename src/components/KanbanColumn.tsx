@@ -7,6 +7,7 @@ interface Task {
   description?: string;
   priority?: "high" | "medium" | "low";
   due_date?: string;
+  updated_at?: string;
   progress?: number;
   assignees?: string[];
   attachments_count?: number;
@@ -63,6 +64,7 @@ const KanbanColumn = ({ title, count, color = "primary", tasks, onTaskClick, onA
             description={task.description}
             priority={task.priority}
             dueDate={task.due_date}
+            updatedAt={task.updated_at}
             progress={task.progress || 0}
             assignees={task.assignees}
             attachments={task.attachments_count}
