@@ -1,4 +1,4 @@
-import { Calendar, Users, Paperclip, MessageSquare, Copy, AlertCircle, Edit3, Image as ImageIcon } from "lucide-react";
+import { Calendar, Users, Paperclip, MessageSquare, Copy, AlertCircle, Edit3, Files, Image as ImageIcon } from "lucide-react";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { format, differenceInDays, differenceInHours, differenceInMinutes } from "date-fns";
@@ -33,6 +33,7 @@ interface TaskCardProps {
   requiresCompletionApproval?: boolean;
   onEdit?: () => void;
   onProgressUpdate?: (id: string, updates: any) => Promise<void>;
+  onDuplicate?: (task: any) => void;
 }
 
 const TaskCard = ({
@@ -54,6 +55,7 @@ const TaskCard = ({
   requiresCompletionApproval = false,
   onEdit,
   onProgressUpdate,
+  onDuplicate,
 }: TaskCardProps) => {
   const { toast } = useToast();
   const [progressDialogOpen, setProgressDialogOpen] = useState(false);
@@ -344,18 +346,32 @@ const TaskCard = ({
         {/* Action Buttons */}
         <div className="flex justify-end gap-1 mb-2">
           {isAdmin && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
-              onClick={(e) => {
-                e.stopPropagation();
-                onEdit?.();
-              }}
-              title="Edit task"
-            >
-              <Edit3 className="w-3.5 h-3.5" />
-            </Button>
+            <>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEdit?.();
+                }}
+                title="Edit task"
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDuplicate?.({ id, title, description, priority, difficulty, dueDate, assignees, department, tags, progress, requiresCompletionApproval });
+                }}
+                title="Duplicate task"
+              >
+                <Files className="w-3.5 h-3.5" />
+              </Button>
+            </>
           )}
           <Button
             variant="ghost"

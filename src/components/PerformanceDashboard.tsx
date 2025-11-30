@@ -478,6 +478,45 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
         </div>
       </div>
 
+      {/* Task Overview - Always Show */}
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card className="p-6">
+          <h3 className="text-lg font-semibold mb-4">Task Overview</h3>
+          {taskStats && (
+            <div className="space-y-3">
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-muted-foreground">Total Assigned</span>
+                <span className="text-2xl font-bold">{taskStats.totalTasks}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-muted-foreground">Completed</span>
+                <span className="text-2xl font-bold text-green-500">{taskStats.completedTasks}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-muted-foreground">In Progress</span>
+                <span className="text-2xl font-bold text-yellow-500">{taskStats.inProgressTasks}</span>
+              </div>
+            </div>
+          )}
+        </Card>
+
+        <Card className="p-6">
+          <h3 className="text-lg font-semibold mb-4">Contribution Activity</h3>
+          {taskStats && (
+            <div className="space-y-3">
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-muted-foreground">My Remarks</span>
+                <span className="text-2xl font-bold text-blue-500">{taskStats.userRemarksCount}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-muted-foreground">Contribution Ratio</span>
+                <span className="font-semibold">{taskStats.contributionRatio}%</span>
+              </div>
+            </div>
+          )}
+        </Card>
+      </div>
+
       <div className="grid gap-4 md:grid-cols-3">
         <Card className="p-4">
           <div className="space-y-2">

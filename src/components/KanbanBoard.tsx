@@ -30,9 +30,10 @@ interface KanbanBoardProps {
   filters: any;
   onFiltersChange: (filters: any) => void;
   onProgressUpdate?: (id: string, updates: any) => Promise<void>;
+  onDuplicate?: (task: any) => void;
 }
 
-const KanbanBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange, onProgressUpdate }: KanbanBoardProps) => {
+const KanbanBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange, onProgressUpdate, onDuplicate }: KanbanBoardProps) => {
   const { toast } = useToast();
   const { reminders, createReminder, updateReminder, deleteReminder } = useReminders("projects");
   const [profiles, setProfiles] = useState<any[]>([]);
@@ -135,6 +136,7 @@ const KanbanBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange, 
             onTaskClick={onTaskClick}
             onAddTask={onAddTask}
             onProgressUpdate={onProgressUpdate}
+            onDuplicate={onDuplicate}
           />
           <KanbanColumn 
             title="In Progress" 
@@ -144,6 +146,7 @@ const KanbanBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange, 
             onTaskClick={onTaskClick}
             onAddTask={onAddTask}
             onProgressUpdate={onProgressUpdate}
+            onDuplicate={onDuplicate}
           />
           <KanbanColumn 
             title="Done" 
@@ -153,6 +156,7 @@ const KanbanBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange, 
             onTaskClick={onTaskClick}
             onAddTask={onAddTask}
             onProgressUpdate={onProgressUpdate}
+            onDuplicate={onDuplicate}
           />
         </div>
       </div>
