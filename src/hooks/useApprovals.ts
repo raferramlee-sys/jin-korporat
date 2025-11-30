@@ -53,13 +53,34 @@ export const useApprovals = () => {
 
       // Update task approval_status based on approval_type
       if (approval.approval_type === 'task_creation') {
-        const table = approval.task_type === 'project' ? 'tasks' : 'routine_tasks';
-        const { error: taskError } = await supabase
-          .from(table)
-          .update({ approval_status: 'approved' })
-          .eq("id", approval.task_id);
+        // Check if it's a dependency request
+        if (approval.requested_data?.dependency_request) {
+          // Update task with dependency information
+          const table = approval.task_type === 'project' ? 'tasks' : 'routine_tasks';
+          const { error: taskError } = await supabase
+            .from(table)
+            .update({
+              has_third_party_dependency: true,
+              dependency_name: approval.requested_data.dependency_name,
+              dependency_type: approval.requested_data.dependency_type,
+              dependency_description: approval.requested_data.dependency_description,
+              dependency_status: 'approved',
+              dependency_approved_by: user.id,
+              dependency_approved_at: new Date().toISOString(),
+            })
+            .eq("id", approval.task_id);
 
-        if (taskError) throw taskError;
+          if (taskError) throw taskError;
+        } else {
+          // Regular task creation approval
+          const table = approval.task_type === 'project' ? 'tasks' : 'routine_tasks';
+          const { error: taskError } = await supabase
+            .from(table)
+            .update({ approval_status: 'approved' })
+            .eq("id", approval.task_id);
+
+          if (taskError) throw taskError;
+        }
       } else if (approval.approval_type === 'due_date_extension') {
         // Update due_date_extension_requests table
         const { error: extensionError } = await supabase
@@ -128,15 +149,34 @@ export const useApprovals = () => {
 
       if (approvalError) throw approvalError;
 
-      // Update task approval_status if task_creation
+      // Update task approval_status or dependency status
       if (approval.approval_type === 'task_creation') {
-        const table = approval.task_type === 'project' ? 'tasks' : 'routine_tasks';
-        const { error: taskError } = await supabase
-          .from(table)
-          .update({ approval_status: 'rejected' })
-          .eq("id", approval.task_id);
+        // Check if it's a dependency request
+        if (approval.requested_data?.dependency_request) {
+          // Update task dependency status to rejected
+          const table = approval.task_type === 'project' ? 'tasks' : 'routine_tasks';
+          const { error: taskError } = await supabase
+            .from(table)
+            .update({
+              has_third_party_dependency: true,
+              dependency_name: approval.requested_data.dependency_name,
+              dependency_status: 'rejected',
+              dependency_approved_by: user.id,
+              dependency_approved_at: new Date().toISOString(),
+            })
+            .eq("id", approval.task_id);
 
-        if (taskError) throw taskError;
+          if (taskError) throw taskError;
+        } else {
+          // Regular task creation rejection
+          const table = approval.task_type === 'project' ? 'tasks' : 'routine_tasks';
+          const { error: taskError } = await supabase
+            .from(table)
+            .update({ approval_status: 'rejected' })
+            .eq("id", approval.task_id);
+
+          if (taskError) throw taskError;
+        }
       } else if (approval.approval_type === 'due_date_extension') {
         // Update due_date_extension_requests table
         const { error: extensionError } = await supabase
