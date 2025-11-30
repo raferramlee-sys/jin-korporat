@@ -16,6 +16,9 @@ interface Task {
   department?: string;
   status?: string;
   requires_completion_approval?: boolean;
+  has_third_party_dependency?: boolean;
+  dependency_name?: string;
+  dependency_status?: string;
 }
 
 interface KanbanColumnProps {
@@ -74,6 +77,9 @@ const KanbanColumn = ({ title, count, color = "primary", tasks, onTaskClick, onA
             department={task.department}
             status={task.status}
             requiresCompletionApproval={task.requires_completion_approval}
+            hasDependency={task.has_third_party_dependency}
+            dependencyName={task.dependency_name}
+            dependencyStatus={task.dependency_status}
             onEdit={() => onTaskClick(task)}
             onProgressUpdate={onProgressUpdate}
             onDuplicate={onDuplicate}

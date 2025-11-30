@@ -4,7 +4,7 @@ import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { format, differenceInHours } from "date-fns";
-import { Calendar, Image as ImageIcon } from "lucide-react";
+import { Calendar, Image as ImageIcon, Edit3 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface CompletedTaskSummaryDialogProps {
@@ -304,6 +304,27 @@ export const CompletedTaskSummaryDialog = ({
         <DialogHeader>
           <DialogTitle className="text-xl">✅ Completed Task Summary</DialogTitle>
         </DialogHeader>
+
+        {/* Admin Edit Button */}
+        {isAdmin && (
+          <div className="flex justify-end mb-4">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                // Open progress update dialog
+                onOpenChange(false);
+                // Trigger parent to open edit mode
+                window.dispatchEvent(new CustomEvent('admin-edit-completed-task', { 
+                  detail: { taskId, taskType } 
+                }));
+              }}
+            >
+              <Edit3 className="w-4 h-4 mr-2" />
+              Edit Task
+            </Button>
+          </div>
+        )}
 
         <div className="space-y-6">
           {/* Task Summary */}

@@ -98,9 +98,10 @@ const Index = () => {
 
   // Handle Edit Completed Task event from CompletedTaskSummaryDialog
   useEffect(() => {
-    const handleEditCompletedTask = (event: any) => {
+    const handleAdminEditCompletedTask = async (event: any) => {
       const { taskId, taskType } = event.detail;
-      if (taskType === "project") {
+      
+      if (taskType === 'project') {
         const task = projectTasks.find(t => t.id === taskId);
         if (task) {
           setSelectedTask(task);
@@ -115,9 +116,9 @@ const Index = () => {
       }
     };
 
-    window.addEventListener('edit-completed-task', handleEditCompletedTask as EventListener);
+    window.addEventListener('admin-edit-completed-task', handleAdminEditCompletedTask);
     return () => {
-      window.removeEventListener('edit-completed-task', handleEditCompletedTask as EventListener);
+      window.removeEventListener('admin-edit-completed-task', handleAdminEditCompletedTask);
     };
   }, [projectTasks, routineTasks]);
 
