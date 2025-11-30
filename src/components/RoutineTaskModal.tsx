@@ -30,6 +30,7 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
     title: "",
     description: "",
     priority: "medium" as "high" | "medium" | "low",
+    difficulty: "moderate" as "easy" | "moderate" | "hard" | "very_hard",
     cycleType: "daily" as "daily" | "weekly" | "monthly" | "yearly",
     resetTime: "08:00",
     dueTime: "17:00",
@@ -59,6 +60,7 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
         title: task.title || "",
         description: task.description || "",
         priority: task.priority || "medium",
+        difficulty: task.difficulty || "moderate",
         cycleType: task.cycle_type || "daily",
         resetTime: config.reset_time || "08:00",
         dueTime: config.due_time || "17:00",
@@ -81,6 +83,7 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
         title: "",
         description: "",
         priority: "medium",
+        difficulty: "moderate",
         cycleType: "daily",
         resetTime: "08:00",
         dueTime: "17:00",
@@ -199,6 +202,7 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
         title: formData.title,
         description: formData.description,
         priority: formData.priority,
+        difficulty: formData.difficulty,
         cycle_type: formData.cycleType,
         cycle_config: cycleConfig,
         next_reset_date: nextReset.toISOString(),
@@ -282,6 +286,7 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
         title: formData.title,
         description: formData.description,
         priority: formData.priority,
+        difficulty: formData.difficulty,
         status: "todo",
         progress: formData.progress,
         assignees: formData.assignees,
@@ -359,19 +364,34 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
             </div>
 
             <div>
-              <Label>Cycle Type</Label>
-              <Select value={formData.cycleType} onValueChange={(value: any) => setFormData({ ...formData, cycleType: value })}>
+              <Label>Difficulty</Label>
+              <Select value={formData.difficulty} onValueChange={(value: any) => setFormData({ ...formData, difficulty: value })}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="daily">Daily</SelectItem>
-                  <SelectItem value="weekly">Weekly</SelectItem>
-                  <SelectItem value="monthly">Monthly</SelectItem>
-                  <SelectItem value="yearly">Yearly</SelectItem>
+                  <SelectItem value="easy">🟢 Easy</SelectItem>
+                  <SelectItem value="moderate">🟡 Moderate</SelectItem>
+                  <SelectItem value="hard">🟠 Hard</SelectItem>
+                  <SelectItem value="very_hard">🔴 Very Hard</SelectItem>
                 </SelectContent>
               </Select>
             </div>
+          </div>
+
+          <div>
+            <Label>Cycle Type</Label>
+            <Select value={formData.cycleType} onValueChange={(value: any) => setFormData({ ...formData, cycleType: value })}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="daily">Daily</SelectItem>
+                <SelectItem value="weekly">Weekly</SelectItem>
+                <SelectItem value="monthly">Monthly</SelectItem>
+                <SelectItem value="yearly">Yearly</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           <div>
