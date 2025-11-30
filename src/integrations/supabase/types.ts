@@ -248,7 +248,9 @@ export type Database = {
         Row: {
           base_allowance: number
           created_at: string | null
+          easy_difficulty_bonus: number | null
           grace_period_hours: number
+          hard_difficulty_bonus: number | null
           high_priority_multiplier: number
           id: string
           late_penalty_per_hour: number
@@ -256,6 +258,14 @@ export type Database = {
           max_penalty_cap: number
           max_score_cap: number
           medium_priority_multiplier: number
+          moderate_difficulty_bonus: number | null
+          monthly_target_points: number | null
+          ontime_rate_50_factor: number | null
+          ontime_rate_60_factor: number | null
+          ontime_rate_70_factor: number | null
+          ontime_rate_80_factor: number | null
+          ontime_rate_90_factor: number | null
+          ontime_rate_below_50_factor: number | null
           position: string
           pressure_bonus_percent: number
           pressure_bonus_threshold: number
@@ -268,11 +278,18 @@ export type Database = {
           routine_medium_priority_multiplier: number | null
           routine_weight: number
           updated_at: string | null
+          urgency_24h_bonus: number | null
+          urgency_48h_bonus: number | null
+          urgency_72h_bonus: number | null
+          urgency_7d_bonus: number | null
+          very_hard_difficulty_bonus: number | null
         }
         Insert: {
           base_allowance?: number
           created_at?: string | null
+          easy_difficulty_bonus?: number | null
           grace_period_hours?: number
+          hard_difficulty_bonus?: number | null
           high_priority_multiplier?: number
           id?: string
           late_penalty_per_hour?: number
@@ -280,6 +297,14 @@ export type Database = {
           max_penalty_cap?: number
           max_score_cap?: number
           medium_priority_multiplier?: number
+          moderate_difficulty_bonus?: number | null
+          monthly_target_points?: number | null
+          ontime_rate_50_factor?: number | null
+          ontime_rate_60_factor?: number | null
+          ontime_rate_70_factor?: number | null
+          ontime_rate_80_factor?: number | null
+          ontime_rate_90_factor?: number | null
+          ontime_rate_below_50_factor?: number | null
           position: string
           pressure_bonus_percent?: number
           pressure_bonus_threshold?: number
@@ -292,11 +317,18 @@ export type Database = {
           routine_medium_priority_multiplier?: number | null
           routine_weight?: number
           updated_at?: string | null
+          urgency_24h_bonus?: number | null
+          urgency_48h_bonus?: number | null
+          urgency_72h_bonus?: number | null
+          urgency_7d_bonus?: number | null
+          very_hard_difficulty_bonus?: number | null
         }
         Update: {
           base_allowance?: number
           created_at?: string | null
+          easy_difficulty_bonus?: number | null
           grace_period_hours?: number
+          hard_difficulty_bonus?: number | null
           high_priority_multiplier?: number
           id?: string
           late_penalty_per_hour?: number
@@ -304,6 +336,14 @@ export type Database = {
           max_penalty_cap?: number
           max_score_cap?: number
           medium_priority_multiplier?: number
+          moderate_difficulty_bonus?: number | null
+          monthly_target_points?: number | null
+          ontime_rate_50_factor?: number | null
+          ontime_rate_60_factor?: number | null
+          ontime_rate_70_factor?: number | null
+          ontime_rate_80_factor?: number | null
+          ontime_rate_90_factor?: number | null
+          ontime_rate_below_50_factor?: number | null
           position?: string
           pressure_bonus_percent?: number
           pressure_bonus_threshold?: number
@@ -316,6 +356,11 @@ export type Database = {
           routine_medium_priority_multiplier?: number | null
           routine_weight?: number
           updated_at?: string | null
+          urgency_24h_bonus?: number | null
+          urgency_48h_bonus?: number | null
+          urgency_72h_bonus?: number | null
+          urgency_7d_bonus?: number | null
+          very_hard_difficulty_bonus?: number | null
         }
         Relationships: []
       }
@@ -435,6 +480,7 @@ export type Database = {
           cycle_type: Database["public"]["Enums"]["cycle_type"]
           department: string | null
           description: string | null
+          difficulty: Database["public"]["Enums"]["task_difficulty"] | null
           due_date: string
           id: string
           last_reset_date: string | null
@@ -458,6 +504,7 @@ export type Database = {
           cycle_type: Database["public"]["Enums"]["cycle_type"]
           department?: string | null
           description?: string | null
+          difficulty?: Database["public"]["Enums"]["task_difficulty"] | null
           due_date: string
           id?: string
           last_reset_date?: string | null
@@ -481,6 +528,7 @@ export type Database = {
           cycle_type?: Database["public"]["Enums"]["cycle_type"]
           department?: string | null
           description?: string | null
+          difficulty?: Database["public"]["Enums"]["task_difficulty"] | null
           due_date?: string
           id?: string
           last_reset_date?: string | null
@@ -677,6 +725,7 @@ export type Database = {
           created_at: string | null
           department: string | null
           description: string | null
+          difficulty: Database["public"]["Enums"]["task_difficulty"] | null
           due_date: string | null
           id: string
           priority: Database["public"]["Enums"]["task_priority"] | null
@@ -696,6 +745,7 @@ export type Database = {
           created_at?: string | null
           department?: string | null
           description?: string | null
+          difficulty?: Database["public"]["Enums"]["task_difficulty"] | null
           due_date?: string | null
           id?: string
           priority?: Database["public"]["Enums"]["task_priority"] | null
@@ -715,6 +765,7 @@ export type Database = {
           created_at?: string | null
           department?: string | null
           description?: string | null
+          difficulty?: Database["public"]["Enums"]["task_difficulty"] | null
           due_date?: string | null
           id?: string
           priority?: Database["public"]["Enums"]["task_priority"] | null
@@ -768,7 +819,9 @@ export type Database = {
         Row: {
           base_allowance: number | null
           created_at: string | null
+          easy_difficulty_bonus: number | null
           grace_period_hours: number | null
+          hard_difficulty_bonus: number | null
           high_priority_multiplier: number | null
           id: string
           late_penalty_per_hour: number | null
@@ -776,6 +829,14 @@ export type Database = {
           max_penalty_cap: number | null
           max_score_cap: number | null
           medium_priority_multiplier: number | null
+          moderate_difficulty_bonus: number | null
+          monthly_target_points: number | null
+          ontime_rate_50_factor: number | null
+          ontime_rate_60_factor: number | null
+          ontime_rate_70_factor: number | null
+          ontime_rate_80_factor: number | null
+          ontime_rate_90_factor: number | null
+          ontime_rate_below_50_factor: number | null
           position_template_id: string | null
           pressure_bonus_percent: number | null
           pressure_bonus_threshold: number | null
@@ -788,12 +849,19 @@ export type Database = {
           routine_medium_priority_multiplier: number | null
           routine_weight: number | null
           updated_at: string | null
+          urgency_24h_bonus: number | null
+          urgency_48h_bonus: number | null
+          urgency_72h_bonus: number | null
+          urgency_7d_bonus: number | null
           user_id: string
+          very_hard_difficulty_bonus: number | null
         }
         Insert: {
           base_allowance?: number | null
           created_at?: string | null
+          easy_difficulty_bonus?: number | null
           grace_period_hours?: number | null
+          hard_difficulty_bonus?: number | null
           high_priority_multiplier?: number | null
           id?: string
           late_penalty_per_hour?: number | null
@@ -801,6 +869,14 @@ export type Database = {
           max_penalty_cap?: number | null
           max_score_cap?: number | null
           medium_priority_multiplier?: number | null
+          moderate_difficulty_bonus?: number | null
+          monthly_target_points?: number | null
+          ontime_rate_50_factor?: number | null
+          ontime_rate_60_factor?: number | null
+          ontime_rate_70_factor?: number | null
+          ontime_rate_80_factor?: number | null
+          ontime_rate_90_factor?: number | null
+          ontime_rate_below_50_factor?: number | null
           position_template_id?: string | null
           pressure_bonus_percent?: number | null
           pressure_bonus_threshold?: number | null
@@ -813,12 +889,19 @@ export type Database = {
           routine_medium_priority_multiplier?: number | null
           routine_weight?: number | null
           updated_at?: string | null
+          urgency_24h_bonus?: number | null
+          urgency_48h_bonus?: number | null
+          urgency_72h_bonus?: number | null
+          urgency_7d_bonus?: number | null
           user_id: string
+          very_hard_difficulty_bonus?: number | null
         }
         Update: {
           base_allowance?: number | null
           created_at?: string | null
+          easy_difficulty_bonus?: number | null
           grace_period_hours?: number | null
+          hard_difficulty_bonus?: number | null
           high_priority_multiplier?: number | null
           id?: string
           late_penalty_per_hour?: number | null
@@ -826,6 +909,14 @@ export type Database = {
           max_penalty_cap?: number | null
           max_score_cap?: number | null
           medium_priority_multiplier?: number | null
+          moderate_difficulty_bonus?: number | null
+          monthly_target_points?: number | null
+          ontime_rate_50_factor?: number | null
+          ontime_rate_60_factor?: number | null
+          ontime_rate_70_factor?: number | null
+          ontime_rate_80_factor?: number | null
+          ontime_rate_90_factor?: number | null
+          ontime_rate_below_50_factor?: number | null
           position_template_id?: string | null
           pressure_bonus_percent?: number | null
           pressure_bonus_threshold?: number | null
@@ -838,7 +929,12 @@ export type Database = {
           routine_medium_priority_multiplier?: number | null
           routine_weight?: number | null
           updated_at?: string | null
+          urgency_24h_bonus?: number | null
+          urgency_48h_bonus?: number | null
+          urgency_72h_bonus?: number | null
+          urgency_7d_bonus?: number | null
           user_id?: string
+          very_hard_difficulty_bonus?: number | null
         }
         Relationships: [
           {
@@ -912,6 +1008,7 @@ export type Database = {
         | "monthly"
         | "yearly"
         | "quarterly"
+      task_difficulty: "easy" | "moderate" | "hard" | "very_hard"
       task_priority: "high" | "medium" | "low"
       task_status: "todo" | "in_progress" | "done"
     }
@@ -1058,6 +1155,7 @@ export const Constants = {
         "yearly",
         "quarterly",
       ],
+      task_difficulty: ["easy", "moderate", "hard", "very_hard"],
       task_priority: ["high", "medium", "low"],
       task_status: ["todo", "in_progress", "done"],
     },

@@ -30,6 +30,21 @@ export default function PerformanceTemplateModal({
     project_low_priority_multiplier: 1.0,
     project_medium_priority_multiplier: 1.25,
     project_high_priority_multiplier: 1.5,
+    easy_difficulty_bonus: 0.0,
+    moderate_difficulty_bonus: 0.2,
+    hard_difficulty_bonus: 0.4,
+    very_hard_difficulty_bonus: 0.6,
+    urgency_24h_bonus: 0.5,
+    urgency_48h_bonus: 0.3,
+    urgency_72h_bonus: 0.2,
+    urgency_7d_bonus: 0.1,
+    ontime_rate_90_factor: 1.0,
+    ontime_rate_80_factor: 0.90,
+    ontime_rate_70_factor: 0.80,
+    ontime_rate_60_factor: 0.70,
+    ontime_rate_50_factor: 0.60,
+    ontime_rate_below_50_factor: 0.50,
+    monthly_target_points: 200,
     grace_period_hours: 12,
     late_penalty_per_hour: 0.005,
     max_penalty_cap: 0.3,
@@ -51,6 +66,21 @@ export default function PerformanceTemplateModal({
         project_low_priority_multiplier: template.project_low_priority_multiplier || 1.0,
         project_medium_priority_multiplier: template.project_medium_priority_multiplier || 1.25,
         project_high_priority_multiplier: template.project_high_priority_multiplier || 1.5,
+        easy_difficulty_bonus: template.easy_difficulty_bonus || 0.0,
+        moderate_difficulty_bonus: template.moderate_difficulty_bonus || 0.2,
+        hard_difficulty_bonus: template.hard_difficulty_bonus || 0.4,
+        very_hard_difficulty_bonus: template.very_hard_difficulty_bonus || 0.6,
+        urgency_24h_bonus: template.urgency_24h_bonus || 0.5,
+        urgency_48h_bonus: template.urgency_48h_bonus || 0.3,
+        urgency_72h_bonus: template.urgency_72h_bonus || 0.2,
+        urgency_7d_bonus: template.urgency_7d_bonus || 0.1,
+        ontime_rate_90_factor: template.ontime_rate_90_factor || 1.0,
+        ontime_rate_80_factor: template.ontime_rate_80_factor || 0.90,
+        ontime_rate_70_factor: template.ontime_rate_70_factor || 0.80,
+        ontime_rate_60_factor: template.ontime_rate_60_factor || 0.70,
+        ontime_rate_50_factor: template.ontime_rate_50_factor || 0.60,
+        ontime_rate_below_50_factor: template.ontime_rate_below_50_factor || 0.50,
+        monthly_target_points: template.monthly_target_points || 200,
         grace_period_hours: template.grace_period_hours || 12,
         late_penalty_per_hour: template.late_penalty_per_hour || 0.005,
         max_penalty_cap: template.max_penalty_cap || 0.3,
@@ -81,6 +111,21 @@ export default function PerformanceTemplateModal({
       project_low_priority_multiplier: formData.project_low_priority_multiplier,
       project_medium_priority_multiplier: formData.project_medium_priority_multiplier,
       project_high_priority_multiplier: formData.project_high_priority_multiplier,
+      easy_difficulty_bonus: formData.easy_difficulty_bonus,
+      moderate_difficulty_bonus: formData.moderate_difficulty_bonus,
+      hard_difficulty_bonus: formData.hard_difficulty_bonus,
+      very_hard_difficulty_bonus: formData.very_hard_difficulty_bonus,
+      urgency_24h_bonus: formData.urgency_24h_bonus,
+      urgency_48h_bonus: formData.urgency_48h_bonus,
+      urgency_72h_bonus: formData.urgency_72h_bonus,
+      urgency_7d_bonus: formData.urgency_7d_bonus,
+      ontime_rate_90_factor: formData.ontime_rate_90_factor,
+      ontime_rate_80_factor: formData.ontime_rate_80_factor,
+      ontime_rate_70_factor: formData.ontime_rate_70_factor,
+      ontime_rate_60_factor: formData.ontime_rate_60_factor,
+      ontime_rate_50_factor: formData.ontime_rate_50_factor,
+      ontime_rate_below_50_factor: formData.ontime_rate_below_50_factor,
+      monthly_target_points: formData.monthly_target_points,
       grace_period_hours: formData.grace_period_hours,
       late_penalty_per_hour: formData.late_penalty_per_hour,
       max_penalty_cap: formData.max_penalty_cap,
@@ -94,7 +139,7 @@ export default function PerformanceTemplateModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             ⚙️ Edit Position Template: {template?.position || "New"}
@@ -122,6 +167,15 @@ export default function PerformanceTemplateModal({
               />
             </div>
             <div className="space-y-2">
+              <Label>Monthly Target Points</Label>
+              <Input
+                type="number"
+                value={formData.monthly_target_points}
+                onChange={(e) => setFormData({ ...formData, monthly_target_points: Number(e.target.value) })}
+              />
+              <p className="text-xs text-muted-foreground">Target points for 100% score (e.g., 200 points)</p>
+            </div>
+            <div className="space-y-2">
               <Label>Routine Weight: {formData.routine_weight}%</Label>
               <Slider
                 value={[formData.routine_weight]}
@@ -137,6 +191,159 @@ export default function PerformanceTemplateModal({
                 <div 
                   className="h-full bg-primary transition-all"
                   style={{ width: `${formData.project_weight}%` }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Difficulty Bonuses */}
+          <div className="space-y-4 border-t pt-4">
+            <h3 className="font-semibold text-lg flex items-center gap-2">
+              💎 Difficulty Bonuses (%)
+            </h3>
+            <div className="grid grid-cols-4 gap-4">
+              <div className="space-y-2">
+                <Label>🟢 Easy</Label>
+                <Input
+                  type="number"
+                  step="0.1"
+                  value={(formData.easy_difficulty_bonus * 100).toFixed(1)}
+                  onChange={(e) => setFormData({ ...formData, easy_difficulty_bonus: Number(e.target.value) / 100 })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>🟡 Moderate</Label>
+                <Input
+                  type="number"
+                  step="0.1"
+                  value={(formData.moderate_difficulty_bonus * 100).toFixed(1)}
+                  onChange={(e) => setFormData({ ...formData, moderate_difficulty_bonus: Number(e.target.value) / 100 })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>🟠 Hard</Label>
+                <Input
+                  type="number"
+                  step="0.1"
+                  value={(formData.hard_difficulty_bonus * 100).toFixed(1)}
+                  onChange={(e) => setFormData({ ...formData, hard_difficulty_bonus: Number(e.target.value) / 100 })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>🔴 Very Hard</Label>
+                <Input
+                  type="number"
+                  step="0.1"
+                  value={(formData.very_hard_difficulty_bonus * 100).toFixed(1)}
+                  onChange={(e) => setFormData({ ...formData, very_hard_difficulty_bonus: Number(e.target.value) / 100 })}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Urgency Bonuses */}
+          <div className="space-y-4 border-t pt-4">
+            <h3 className="font-semibold text-lg flex items-center gap-2">
+              ⚡ Urgency Bonuses (Short Notice) (%)
+            </h3>
+            <div className="grid grid-cols-4 gap-4">
+              <div className="space-y-2">
+                <Label>&lt; 24h</Label>
+                <Input
+                  type="number"
+                  step="0.1"
+                  value={(formData.urgency_24h_bonus * 100).toFixed(1)}
+                  onChange={(e) => setFormData({ ...formData, urgency_24h_bonus: Number(e.target.value) / 100 })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>24-48h</Label>
+                <Input
+                  type="number"
+                  step="0.1"
+                  value={(formData.urgency_48h_bonus * 100).toFixed(1)}
+                  onChange={(e) => setFormData({ ...formData, urgency_48h_bonus: Number(e.target.value) / 100 })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>48-72h</Label>
+                <Input
+                  type="number"
+                  step="0.1"
+                  value={(formData.urgency_72h_bonus * 100).toFixed(1)}
+                  onChange={(e) => setFormData({ ...formData, urgency_72h_bonus: Number(e.target.value) / 100 })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>3-7 days</Label>
+                <Input
+                  type="number"
+                  step="0.1"
+                  value={(formData.urgency_7d_bonus * 100).toFixed(1)}
+                  onChange={(e) => setFormData({ ...formData, urgency_7d_bonus: Number(e.target.value) / 100 })}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Completion Rate Factors */}
+          <div className="space-y-4 border-t pt-4">
+            <h3 className="font-semibold text-lg flex items-center gap-2">
+              📊 Completion Rate Factors (On-Time Rate Multiplier)
+            </h3>
+            <div className="grid grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <Label>≥90% on-time</Label>
+                <Input
+                  type="number"
+                  step="0.05"
+                  value={formData.ontime_rate_90_factor}
+                  onChange={(e) => setFormData({ ...formData, ontime_rate_90_factor: Number(e.target.value) })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>80-89%</Label>
+                <Input
+                  type="number"
+                  step="0.05"
+                  value={formData.ontime_rate_80_factor}
+                  onChange={(e) => setFormData({ ...formData, ontime_rate_80_factor: Number(e.target.value) })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>70-79%</Label>
+                <Input
+                  type="number"
+                  step="0.05"
+                  value={formData.ontime_rate_70_factor}
+                  onChange={(e) => setFormData({ ...formData, ontime_rate_70_factor: Number(e.target.value) })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>60-69%</Label>
+                <Input
+                  type="number"
+                  step="0.05"
+                  value={formData.ontime_rate_60_factor}
+                  onChange={(e) => setFormData({ ...formData, ontime_rate_60_factor: Number(e.target.value) })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>50-59%</Label>
+                <Input
+                  type="number"
+                  step="0.05"
+                  value={formData.ontime_rate_50_factor}
+                  onChange={(e) => setFormData({ ...formData, ontime_rate_50_factor: Number(e.target.value) })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>&lt;50%</Label>
+                <Input
+                  type="number"
+                  step="0.05"
+                  value={formData.ontime_rate_below_50_factor}
+                  onChange={(e) => setFormData({ ...formData, ontime_rate_below_50_factor: Number(e.target.value) })}
                 />
               </div>
             </div>

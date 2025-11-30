@@ -18,10 +18,12 @@ interface RoutineTaskCardProps {
   title: string;
   description?: string;
   priority?: "high" | "medium" | "low";
+  difficulty?: "easy" | "moderate" | "hard" | "very_hard";
   status?: string;
   cycleType: "daily" | "weekly" | "monthly" | "yearly";
   dueDate: string;
   nextResetDate: string;
+  createdAt?: string;
   assignees?: string[];
   tags?: string[];
   streak?: number;
@@ -38,10 +40,12 @@ const RoutineTaskCard = ({
   title,
   description,
   priority = "medium",
+  difficulty = "moderate",
   status = "todo",
   cycleType,
   dueDate,
   nextResetDate,
+  createdAt,
   assignees = [],
   tags = [],
   streak = 0,
@@ -143,6 +147,20 @@ const RoutineTaskCard = ({
     low: "text-green-400 bg-green-500/20",
   };
 
+  const difficultyColors = {
+    easy: "text-green-400 bg-green-500/20",
+    moderate: "text-yellow-400 bg-yellow-500/20",
+    hard: "text-orange-400 bg-orange-500/20",
+    very_hard: "text-red-400 bg-red-500/20",
+  };
+
+  const difficultyLabels = {
+    easy: "🟢 Easy",
+    moderate: "🟡 Moderate",
+    hard: "🟠 Hard",
+    very_hard: "🔴 Very Hard",
+  };
+
   const cycleColors = {
     daily: "bg-blue-500/20 text-blue-400",
     weekly: "bg-purple-500/20 text-purple-400",
@@ -215,33 +233,53 @@ const RoutineTaskCard = ({
     
     const now = new Date();
     const due = new Date(dueDate);
+    const created = createdAt ? new Date(createdAt) : new Date();
     const hoursUntilDue = (due.getTime() - now.getTime()) / (1000 * 60 * 60);
     const daysUntilDue = hoursUntilDue / 24;
+    const hoursNotice = (due.getTime() - created.getTime()) / (1000 * 60 * 60);
     
-    // Priority multipliers
-    const priorityMultipliers = {
-      high: 1.5,
-      medium: 1.25,
-      low: 1.0,
-    };
+    // Priority bonuses (additive formula)
+    let priorityBonus = 0;
+    if (priority === "high") priorityBonus = 50;
+    else if (priority === "medium") priorityBonus = 25;
+    else priorityBonus = 0;
     
-    // Early completion bonus tiers (based on performance system)
+    // Difficulty bonuses (additive formula)
+    let difficultyBonus = 0;
+    if (difficulty === "very_hard") difficultyBonus = 60;
+    else if (difficulty === "hard") difficultyBonus = 40;
+    else if (difficulty === "moderate") difficultyBonus = 20;
+    else difficultyBonus = 0;
+    
+    // Urgency bonus (short notice bonus)
+    let urgencyBonus = 0;
+    if (hoursNotice < 24) urgencyBonus = 50;
+    else if (hoursNotice < 48) urgencyBonus = 30;
+    else if (hoursNotice < 72) urgencyBonus = 20;
+    else if (hoursNotice < 168) urgencyBonus = 10;
+    
+    // Early completion bonus tiers
     let earlyBonus = 0;
-    if (daysUntilDue >= 7) earlyBonus = 35; // 7+ days early
-    else if (daysUntilDue >= 5) earlyBonus = 25; // 5-6 days
-    else if (daysUntilDue >= 3) earlyBonus = 15; // 3-4 days
-    else if (daysUntilDue >= 1) earlyBonus = 10; // 1-2 days
-    else if (hoursUntilDue > 0) earlyBonus = 5; // Less than 24h
+    if (daysUntilDue >= 7) earlyBonus = 35;
+    else if (daysUntilDue >= 5) earlyBonus = 25;
+    else if (daysUntilDue >= 3) earlyBonus = 15;
+    else if (daysUntilDue >= 1) earlyBonus = 10;
+    else if (hoursUntilDue > 0) earlyBonus = 5;
     
-    const multiplier = priorityMultipliers[priority];
-    const potentialBonus = earlyBonus * multiplier;
+    // Total multiplier = 1.0 + all bonuses
+    const totalMultiplier = 1.0 + (priorityBonus + difficultyBonus + urgencyBonus) / 100;
+    const potentialBonus = earlyBonus * totalMultiplier;
     
     return {
+      priorityBonus,
+      difficultyBonus,
+      urgencyBonus,
       earlyBonus,
-      multiplier,
+      totalMultiplier,
       potentialBonus,
       daysUntilDue: Math.floor(daysUntilDue),
-      isOverdue: hoursUntilDue < 0
+      isOverdue: hoursUntilDue < 0,
+      isShortNotice: hoursNotice < 72
     };
   };
 
@@ -286,32 +324,44 @@ const RoutineTaskCard = ({
           </Button>
         </div>
 
-        {/* Header */}
+      {/* Header */}
       <div className="flex items-start justify-between mb-3">
         <div className="flex-1">
           <h4 className="font-semibold text-foreground group-hover:text-primary transition-colors mb-1">
             {title}
           </h4>
-          {timeUntilDue && status !== "done" && (
-            <Badge 
-              onClick={(e) => {
-                e.stopPropagation();
-                setExtensionModalOpen(true);
-              }}
-              className={cn(
-                "text-xs cursor-pointer hover:opacity-80 transition-opacity",
-                isUrgent && "animate-pulse bg-red-500/20 text-red-400"
-              )}
-              title="Click to request due date extension"
-            >
-              {isUrgent && <AlertCircle className="w-3 h-3 mr-1" />}
-              {timeUntilDue}
-            </Badge>
-          )}
+          <div className="flex items-center gap-2 flex-wrap">
+            {timeUntilDue && status !== "done" && (
+              <Badge 
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setExtensionModalOpen(true);
+                }}
+                className={cn(
+                  "text-xs cursor-pointer hover:opacity-80 transition-opacity",
+                  isUrgent && "animate-pulse bg-red-500/20 text-red-400"
+                )}
+                title="Click to request due date extension"
+              >
+                {isUrgent && <AlertCircle className="w-3 h-3 mr-1" />}
+                {timeUntilDue}
+              </Badge>
+            )}
+            {potentialReward?.isShortNotice && (
+              <Badge className="text-xs bg-orange-500/20 text-orange-400 animate-pulse">
+                ⚡ Short Notice!
+              </Badge>
+            )}
+          </div>
         </div>
-        <Badge className={`${priorityBadgeColors[priority]} text-xs ml-2`}>
-          {priority}
-        </Badge>
+        <div className="flex gap-1 ml-2">
+          <Badge className={`${priorityBadgeColors[priority]} text-xs`}>
+            {priority}
+          </Badge>
+          <Badge className={`${difficultyColors[difficulty]} text-xs`}>
+            {difficultyLabels[difficulty]}
+          </Badge>
+        </div>
       </div>
 
       {/* Description */}
@@ -444,9 +494,13 @@ const RoutineTaskCard = ({
               <div className="space-y-1 text-sm">
                 <p className="font-semibold text-green-400">🎯 Potential Rewards</p>
                 <p>Complete now: <span className="font-bold text-green-300">+{potentialReward.potentialBonus.toFixed(0)}%</span> bonus</p>
-                <p className="text-xs text-muted-foreground">
-                  ({potentialReward.daysUntilDue}d early × {potentialReward.multiplier}x {priority} priority)
-                </p>
+                <div className="text-xs text-muted-foreground space-y-0.5">
+                  <p>• Priority: +{potentialReward.priorityBonus}%</p>
+                  <p>• Difficulty: +{potentialReward.difficultyBonus}%</p>
+                  <p>• Urgency: +{potentialReward.urgencyBonus}%</p>
+                  <p>• Early ({potentialReward.daysUntilDue}d): +{potentialReward.earlyBonus}%</p>
+                  <p className="pt-1 border-t border-border/30">Total Multiplier: <span className="font-bold">{potentialReward.totalMultiplier.toFixed(2)}x</span></p>
+                </div>
               </div>
             ) : potentialReward?.isOverdue ? (
               <p className="text-red-400">⚠️ Overdue - Late penalty may apply</p>

@@ -27,6 +27,7 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
     title: "",
     description: "",
     priority: "medium",
+    difficulty: "moderate" as "easy" | "moderate" | "hard" | "very_hard",
     status: "todo",
     due_date: "",
     assignees: [] as string[],
@@ -53,6 +54,7 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
         title: task.title || "",
         description: task.description || "",
         priority: task.priority || "medium",
+        difficulty: task.difficulty || "moderate",
         status: task.status || "todo",
         due_date: task.due_date ? new Date(task.due_date).toISOString().slice(0, 16) : "",
         assignees: task.assignees || [],
@@ -73,6 +75,7 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
         title: "",
         description: "",
         priority: "medium",
+        difficulty: "moderate",
         status: "todo",
         due_date: "",
         assignees: [],
@@ -169,6 +172,7 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
           title: formData.title,
           description: formData.description,
           priority: formData.priority,
+          difficulty: formData.difficulty,
           status: formData.status,
           progress: formData.progress,
           assignees: formData.assignees,
@@ -197,6 +201,7 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
           title: formData.title,
           description: formData.description,
           priority: formData.priority,
+          difficulty: formData.difficulty,
           status: formData.status,
           progress: formData.progress,
           assignees: formData.assignees,
@@ -313,20 +318,35 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
             </div>
 
             <div>
-              <Label htmlFor="department">Department</Label>
-              <Input
-                id="department"
-                list="departments-list"
-                value={formData.department}
-                onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                placeholder="Type or select department"
-              />
-              <datalist id="departments-list">
-                {departments.map((dept) => (
-                  <option key={dept} value={dept} />
-                ))}
-              </datalist>
+              <Label htmlFor="difficulty">Difficulty</Label>
+              <Select value={formData.difficulty} onValueChange={(value: any) => setFormData({ ...formData, difficulty: value })}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="easy">🟢 Easy</SelectItem>
+                  <SelectItem value="moderate">🟡 Moderate</SelectItem>
+                  <SelectItem value="hard">🟠 Hard</SelectItem>
+                  <SelectItem value="very_hard">🔴 Very Hard</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
+          </div>
+
+          <div>
+            <Label htmlFor="department">Department</Label>
+            <Input
+              id="department"
+              list="departments-list"
+              value={formData.department}
+              onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+              placeholder="Type or select department"
+            />
+            <datalist id="departments-list">
+              {departments.map((dept) => (
+                <option key={dept} value={dept} />
+              ))}
+            </datalist>
           </div>
 
           <div>
