@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { usePerformance } from "@/hooks/usePerformance";
-import { Loader2, Calculator, TrendingUp, Info, BookOpen, ChevronDown } from "lucide-react";
+import { Loader2, Calculator, TrendingUp, Info, BookOpen, ChevronDown, User } from "lucide-react";
 import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -15,12 +15,23 @@ import { PerformanceHistoryChart } from "./PerformanceHistoryChart";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
+interface User {
+  id: string;
+  full_name: string;
+  email: string;
+  department: string | null;
+  position: string | null;
+}
+
 interface PerformanceDashboardProps {
   userId: string;
   userName: string;
+  showUserSelector?: boolean;
+  users?: User[];
+  onUserChange?: (userId: string) => void;
 }
 
-const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) => {
+const PerformanceDashboard = ({ userId, userName, showUserSelector, users, onUserChange }: PerformanceDashboardProps) => {
   const currentDate = new Date();
   const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear());
   const [selectedMonth, setSelectedMonth] = useState(currentDate.getMonth() + 1);
@@ -88,6 +99,7 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
     queryFn: async () => {
       const monthStart = new Date(selectedYear, selectedMonth - 1, 1);
       const monthEnd = new Date(selectedYear, selectedMonth, 0, 23, 59, 59);
+      
       // Get user's email first
       const { data: userProfile } = await supabase
         .from("profiles")
@@ -97,30 +109,28 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
 
       const userEmail = userProfile?.email;
 
-      // HYBRID MODEL:
-      // For PROJECT tasks: Filter completed tasks by completion date in selected month
-      const { data: projectTasks } = await supabase
+      // Get ALL tasks the user is assigned to
+      const { data: allProjectTasks } = await supabase
         .from("tasks")
         .select("id, status, progress, priority, title, assignees, updated_at")
         .or(`user_id.eq.${userId},assignees.cs.["${userEmail}"]`);
 
-      // For ROUTINE tasks: Use all assigned tasks (completion tracked monthly)
-      const { data: routineTasks } = await supabase
+      const { data: allRoutineTasks } = await supabase
         .from("routine_tasks")
         .select("id, status, progress, priority, title, assignees, updated_at")
         .or(`user_id.eq.${userId},assignees.cs.["${userEmail}"]`);
 
+      // MONTHLY ISOLATION:
       // Filter project tasks completed in selected month
-      const completedProjectTasksInMonth = projectTasks?.filter(t => 
+      const completedProjectTasksInMonth = allProjectTasks?.filter(t => 
         t.status === "done" && 
         t.updated_at && 
         new Date(t.updated_at) >= monthStart && 
         new Date(t.updated_at) <= monthEnd
       ) || [];
       
-      const allProjectTaskIds = projectTasks?.map(t => t.id) || [];
-      const allRoutineTaskIds = routineTasks?.map(t => t.id) || [];
       const completedProjectTaskIdsInMonth = completedProjectTasksInMonth.map(t => t.id);
+      const allRoutineTaskIds = allRoutineTasks?.map(t => t.id) || [];
 
       // HYBRID MODEL for remarks:
       // PROJECT tasks: Get ALL remarks for project tasks completed in selected month
@@ -129,7 +139,7 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
         .select("id, task_id")
         .eq("user_id", userId)
         .eq("task_type", "project")
-        .in("task_id", completedProjectTaskIdsInMonth);
+        .in("task_id", completedProjectTaskIdsInMonth.length > 0 ? completedProjectTaskIdsInMonth : ['00000000-0000-0000-0000-000000000000']);
 
       // ROUTINE tasks: Get remarks from selected month only
       const { data: routineUserRemarks } = await supabase
@@ -137,9 +147,19 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
         .select("id, task_id")
         .eq("user_id", userId)
         .eq("task_type", "routine")
-        .in("task_id", allRoutineTaskIds)
+        .in("task_id", allRoutineTaskIds.length > 0 ? allRoutineTaskIds : ['00000000-0000-0000-0000-000000000000'])
         .gte("created_at", monthStart.toISOString())
         .lte("created_at", monthEnd.toISOString());
+      
+      // Filter tasks that user worked on in this month (has remarks)
+      const projectTasksWithRemarksInMonth = completedProjectTasksInMonth.filter(t => 
+        projectUserRemarks?.some(r => r.task_id === t.id)
+      );
+      
+      const routineTaskIdsWithRemarks = new Set(routineUserRemarks?.map(r => r.task_id) || []);
+      const routineTasksWithRemarksInMonth = allRoutineTasks?.filter(t => 
+        routineTaskIdsWithRemarks.has(t.id)
+      ) || [];
 
       // Get task contribution scores for selected month
       const { data: contributionScores } = await supabase
@@ -153,7 +173,7 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
       const contributionDetails = await Promise.all(
         (contributionScores || []).map(async (score) => {
           if (score.task_type === "project") {
-            const task = projectTasks?.find(t => t.id === score.task_id);
+            const task = allProjectTasks?.find(t => t.id === score.task_id);
             return {
               task_id: score.task_id,
               task_title: task?.title || "Unknown Task",
@@ -163,7 +183,7 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
               credited_score: score.credited_score || 0,
             };
           } else {
-            const task = routineTasks?.find(t => t.id === score.task_id);
+            const task = allRoutineTasks?.find(t => t.id === score.task_id);
             return {
               task_id: score.task_id,
               task_title: task?.title || "Unknown Task",
@@ -176,32 +196,32 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
         })
       );
 
-      const completedProject = projectTasks?.filter(t => t.status === "done").length || 0;
-      const completedRoutine = routineTasks?.filter(t => t.status === "done").length || 0;
-      const inProgressProject = projectTasks?.filter(t => t.status === "in_progress").length || 0;
-      const inProgressRoutine = routineTasks?.filter(t => t.status === "in_progress").length || 0;
+      // Calculate stats for THIS MONTH ONLY (tasks user worked on)
+      const tasksWorkedOnInMonth = [...projectTasksWithRemarksInMonth, ...routineTasksWithRemarksInMonth];
+      const completedInMonth = tasksWorkedOnInMonth.filter(t => t.status === "done").length;
+      const inProgressInMonth = tasksWorkedOnInMonth.filter(t => t.status === "in_progress").length;
 
-      // Calculate average progress
-      const avgProjectProgress = projectTasks?.length > 0 
-        ? Math.round(projectTasks.reduce((sum, t) => sum + (t.progress || 0), 0) / projectTasks.length)
+      // Calculate average progress for tasks worked on in this month
+      const avgProjectProgress = projectTasksWithRemarksInMonth.length > 0
+        ? Math.round(projectTasksWithRemarksInMonth.reduce((sum, t) => sum + (t.progress || 0), 0) / projectTasksWithRemarksInMonth.length)
         : 0;
 
-      const avgRoutineProgress = routineTasks?.length > 0
-        ? Math.round(routineTasks.reduce((sum, t) => sum + (t.progress || 0), 0) / routineTasks.length)
+      const avgRoutineProgress = routineTasksWithRemarksInMonth.length > 0
+        ? Math.round(routineTasksWithRemarksInMonth.reduce((sum, t) => sum + (t.progress || 0), 0) / routineTasksWithRemarksInMonth.length)
         : 0;
 
       const projectUserRemarksCount = projectUserRemarks?.length || 0;
       const routineUserRemarksCount = routineUserRemarks?.length || 0;
       const userRemarksCount = projectUserRemarksCount + routineUserRemarksCount;
 
-      // Calculate total remarks count from all tasks
-      const allCompletedTaskIds = [...completedProjectTaskIdsInMonth, ...allRoutineTaskIds];
-      const { data: allRemarks } = await supabase
+      // Calculate total remarks on tasks user worked on in this month
+      const tasksWorkedOnIds = tasksWorkedOnInMonth.map(t => t.id);
+      const { data: allRemarksOnWorkedTasks } = await supabase
         .from("progress_remarks")
         .select("id")
-        .in("task_id", allCompletedTaskIds);
+        .in("task_id", tasksWorkedOnIds.length > 0 ? tasksWorkedOnIds : ['00000000-0000-0000-0000-000000000000']);
       
-      const totalRemarksCount = allRemarks?.length || 0;
+      const totalRemarksCount = allRemarksOnWorkedTasks?.length || 0;
 
       // Calculate contribution ratio
       const contributionRatio = totalRemarksCount > 0
@@ -226,11 +246,11 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
       estimatedScore = Math.max(0, Math.min(150, estimatedScore)); // Cap between 0-150%
 
       return {
-        totalTasks: (projectTasks?.length || 0) + (routineTasks?.length || 0),
-        completedTasks: completedProject + completedRoutine,
-        inProgressTasks: inProgressProject + inProgressRoutine,
-        projectTasks: projectTasks?.length || 0,
-        routineTasks: routineTasks?.length || 0,
+        totalTasks: tasksWorkedOnInMonth.length,
+        completedTasks: completedInMonth,
+        inProgressTasks: inProgressInMonth,
+        projectTasks: projectTasksWithRemarksInMonth.length,
+        routineTasks: routineTasksWithRemarksInMonth.length,
         avgProjectProgress,
         avgRoutineProgress,
         projectRemarksCount: projectUserRemarksCount,
@@ -240,10 +260,10 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
         contributionRatio,
         estimatedScore,
         contributionDetails,
-        taskDetails: [
-          ...(projectTasks?.map(t => ({ ...t, type: 'project' })) || []),
-          ...(routineTasks?.map(t => ({ ...t, type: 'routine' })) || [])
-        ]
+        taskDetails: tasksWorkedOnInMonth.map(t => ({ 
+          ...t, 
+          type: projectTasksWithRemarksInMonth.includes(t) ? 'project' : 'routine' 
+        }))
       };
     },
   });
@@ -295,8 +315,37 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
   });
 
   if (!currentPerformance) {
+    // Check if this month has no activity
+    const hasNoActivity = taskStats && taskStats.userRemarksCount === 0;
+    
     return (
       <div className="space-y-6">
+        {/* User Selector for Admin */}
+        {showUserSelector && users && onUserChange && (
+          <Card className="p-4">
+            <div className="flex items-center gap-4">
+              <User className="h-5 w-5 text-muted-foreground" />
+              <div className="flex-1">
+                <label className="text-sm font-medium mb-2 block">
+                  View Performance For:
+                </label>
+                <Select value={userId} onValueChange={onUserChange}>
+                  <SelectTrigger className="w-full max-w-md">
+                    <SelectValue placeholder="Select a user" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {users.map((user) => (
+                      <SelectItem key={user.id} value={user.id}>
+                        {user.full_name} - {user.department || "No Department"} ({user.position || "No Position"})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </Card>
+        )}
+
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
             <h2 className="text-2xl font-bold">{userName}'s Performance</h2>
@@ -341,6 +390,20 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
             </Button>
           )}
         </div>
+
+        {/* No Activity State */}
+        {hasNoActivity && (
+          <Card className="p-8 text-center border-2 border-dashed">
+            <div className="text-6xl mb-4">📊</div>
+            <h3 className="text-xl font-semibold mb-2">No Activity in {format(new Date(selectedYear, selectedMonth - 1), "MMMM yyyy")}</h3>
+            <p className="text-muted-foreground mb-4">
+              You have no recorded contributions for this month.
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Add progress remarks to tasks to start earning performance credit!
+            </p>
+          </Card>
+        )}
 
         {/* Scoring Guide Section */}
         <Card className="border-2 border-primary/20 bg-gradient-to-br from-primary/5 to-transparent">
@@ -670,6 +733,32 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
 
   return (
     <div className="space-y-6">
+      {/* User Selector for Admin */}
+      {showUserSelector && users && onUserChange && (
+        <Card className="p-4">
+          <div className="flex items-center gap-4">
+            <User className="h-5 w-5 text-muted-foreground" />
+            <div className="flex-1">
+              <label className="text-sm font-medium mb-2 block">
+                View Performance For:
+              </label>
+              <Select value={userId} onValueChange={onUserChange}>
+                <SelectTrigger className="w-full max-w-md">
+                  <SelectValue placeholder="Select a user" />
+                </SelectTrigger>
+                <SelectContent>
+                  {users.map((user) => (
+                    <SelectItem key={user.id} value={user.id}>
+                      {user.full_name} - {user.department || "No Department"} ({user.position || "No Position"})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </Card>
+      )}
+
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
           <h2 className="text-2xl font-bold">{userName}'s Performance</h2>
@@ -718,7 +807,7 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
             <div className={`text-4xl font-bold ${scoreColor}`}>
               {currentPerformance.final_score.toFixed(1)}%
             </div>
-            <p className="text-sm text-muted-foreground">Final Score</p>
+            <p className="text-sm text-muted-foreground">Calculated Score</p>
           </div>
         </div>
       </div>

@@ -63,33 +63,16 @@ const Performance = () => {
   }
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      {isAdmin && (
-        <div className="bg-card border border-border rounded-lg p-4">
-          <div className="flex items-center gap-4">
-            <User className="h-5 w-5 text-muted-foreground" />
-            <div className="flex-1">
-              <label className="text-sm font-medium mb-2 block">
-                View Performance For:
-              </label>
-              <Select value={selectedUserId} onValueChange={handleUserChange}>
-                <SelectTrigger className="w-full max-w-md">
-                  <SelectValue placeholder="Select a user" />
-                </SelectTrigger>
-                <SelectContent>
-                  {users.map((user) => (
-                    <SelectItem key={user.id} value={user.id}>
-                      {user.full_name} - {user.department || "No Department"} ({user.position || "No Position"})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </div>
-      )}
-      
-      <PerformanceDashboard userId={selectedUserId} userName={selectedUserName} />
+    <div className="flex-1 overflow-y-auto">
+      <div className="container mx-auto p-6 space-y-6">
+        <PerformanceDashboard 
+          userId={selectedUserId} 
+          userName={selectedUserName}
+          showUserSelector={isAdmin}
+          users={users}
+          onUserChange={handleUserChange}
+        />
+      </div>
     </div>
   );
 };
