@@ -11,9 +11,12 @@ import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { User, Mail, Building2, Briefcase, Shield, LogOut, Save } from "lucide-react";
+import { User, Mail, Building2, Briefcase, Shield, LogOut, Save, Trophy } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { useAchievements } from "@/hooks/useAchievements";
+import { cn } from "@/lib/utils";
+import { format } from "date-fns";
 
 interface UserProfileDialogProps {
   open: boolean;
@@ -31,6 +34,7 @@ const UserProfileDialog = ({ open, onClose }: UserProfileDialogProps) => {
     position: "",
   });
   const { toast } = useToast();
+  const { data: achievements, isLoading: achievementsLoading } = useAchievements(userProfile?.id);
 
   useEffect(() => {
     if (open) {
@@ -288,6 +292,59 @@ const UserProfileDialog = ({ open, onClose }: UserProfileDialogProps) => {
           )}
 
           <Separator />
+
+          {/* Achievements Section */}
+          {!isEditing && achievements && achievements.length > 0 && (
+            <>
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <Trophy className="w-4 h-4 text-yellow-500" />
+                  <h4 className="font-semibold text-sm">Achievements</h4>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  {achievements.map((achievement) => (
+                    <div
+                      key={achievement.id}
+                      className={cn(
+                        "p-3 rounded-lg border transition-all",
+                        achievement.is_unlocked
+                          ? "bg-primary/10 border-primary/30"
+                          : "bg-muted/30 border-border/30 opacity-60"
+                      )}
+                    >
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="text-2xl">{achievement.achievement_icon}</span>
+                        <div className="flex-1">
+                          <p className="text-xs font-semibold">{achievement.achievement_name}</p>
+                          {achievement.is_unlocked ? (
+                            <p className="text-[10px] text-muted-foreground">
+                              Unlocked {format(new Date(achievement.earned_at!), "MMM dd, yyyy")}
+                            </p>
+                          ) : (
+                            <p className="text-[10px] text-muted-foreground">
+                              {achievement.current_count}/{achievement.count_required}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      {!achievement.is_unlocked && (
+                        <div className="w-full bg-muted rounded-full h-1.5 mt-2">
+                          <div
+                            className="bg-primary h-1.5 rounded-full transition-all"
+                            style={{
+                              width: `${(achievement.current_count / achievement.count_required) * 100}%`,
+                            }}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <Separator />
+            </>
+          )}
 
           {/* Logout Button */}
           <Button

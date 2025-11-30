@@ -889,6 +889,53 @@ export type Database = {
         }
         Relationships: []
       }
+      user_achievements: {
+        Row: {
+          achievement_icon: string
+          achievement_name: string
+          achievement_type: string
+          count_required: number
+          created_at: string | null
+          current_count: number | null
+          earned_at: string | null
+          id: string
+          is_unlocked: boolean | null
+          user_id: string
+        }
+        Insert: {
+          achievement_icon: string
+          achievement_name: string
+          achievement_type: string
+          count_required: number
+          created_at?: string | null
+          current_count?: number | null
+          earned_at?: string | null
+          id?: string
+          is_unlocked?: boolean | null
+          user_id: string
+        }
+        Update: {
+          achievement_icon?: string
+          achievement_name?: string
+          achievement_type?: string
+          count_required?: number
+          created_at?: string | null
+          current_count?: number | null
+          earned_at?: string | null
+          id?: string
+          is_unlocked?: boolean | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_achievements_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_performance_settings: {
         Row: {
           base_allowance: number | null
