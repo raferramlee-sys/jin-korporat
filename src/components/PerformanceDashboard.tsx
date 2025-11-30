@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { usePerformance } from "@/hooks/usePerformance";
-import { Loader2, Calculator, TrendingUp } from "lucide-react";
+import { Loader2, Calculator, TrendingUp, Info, BookOpen, ChevronDown } from "lucide-react";
 import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -12,6 +12,8 @@ import { useUserRole } from "@/hooks/useUserRole";
 import { useQuery } from "@tanstack/react-query";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PerformanceHistoryChart } from "./PerformanceHistoryChart";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface PerformanceDashboardProps {
   userId: string;
@@ -23,6 +25,7 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
   const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear());
   const [selectedMonth, setSelectedMonth] = useState(currentDate.getMonth() + 1);
   const [isCalculating, setIsCalculating] = useState(false);
+  const [isGuideOpen, setIsGuideOpen] = useState(false);
   const { isAdmin } = useUserRole();
 
   const { data: performance, isLoading, refetch } = usePerformance(userId, selectedYear, selectedMonth);
@@ -339,6 +342,151 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
           )}
         </div>
 
+        {/* Scoring Guide Section */}
+        <Card className="border-2 border-primary/20 bg-gradient-to-br from-primary/5 to-transparent">
+          <Collapsible open={isGuideOpen} onOpenChange={setIsGuideOpen}>
+            <CollapsibleTrigger asChild>
+              <Button variant="ghost" className="w-full justify-between p-6 h-auto hover:bg-primary/5">
+                <div className="flex items-center gap-3">
+                  <BookOpen className="w-5 h-5 text-primary" />
+                  <div className="text-left">
+                    <h3 className="text-lg font-semibold">📚 How Performance Scoring Works</h3>
+                    <p className="text-sm text-muted-foreground">Learn how your score is calculated and how to maximize your allowance</p>
+                  </div>
+                </div>
+                <ChevronDown className={`w-5 h-5 transition-transform ${isGuideOpen ? 'rotate-180' : ''}`} />
+              </Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent className="px-6 pb-6">
+              <div className="grid gap-4 md:grid-cols-2 mt-4">
+                {/* Why Remarks Matter */}
+                <Card className="p-4 bg-blue-500/5 border-blue-500/20">
+                  <div className="flex items-start gap-3">
+                    <div className="text-2xl">🔔</div>
+                    <div className="flex-1">
+                      <h4 className="font-semibold mb-2 text-blue-400">Why Remarks Matter</h4>
+                      <ul className="text-sm space-y-1 text-muted-foreground">
+                        <li>• Only tasks you add progress remarks to count toward your score</li>
+                        <li>• Your credit = (Your remarks ÷ Total remarks) × Task points</li>
+                        <li>• Example: 3 of your remarks out of 10 total = 30% of task credit</li>
+                        <li className="text-yellow-400 font-medium">• No remarks = No credit (even if assigned!)</li>
+                      </ul>
+                    </div>
+                  </div>
+                </Card>
+
+                {/* Late Penalty System */}
+                <Card className="p-4 bg-red-500/5 border-red-500/20">
+                  <div className="flex items-start gap-3">
+                    <div className="text-2xl">⏰</div>
+                    <div className="flex-1">
+                      <h4 className="font-semibold mb-2 text-red-400">Late Penalty System</h4>
+                      <ul className="text-sm space-y-1 text-muted-foreground">
+                        <li>• Grace periods: Easy 2h | Moderate 6h | Hard 12h | Very Hard 24h</li>
+                        <li>• After grace: -0.5% per hour late (max -30%)</li>
+                        <li className="text-red-400 font-medium">• Urgency bonus forfeited if overdue</li>
+                        <li>• Approved third-party dependencies waive penalties</li>
+                      </ul>
+                    </div>
+                  </div>
+                </Card>
+
+                {/* Early Completion Rewards */}
+                <Card className="p-4 bg-green-500/5 border-green-500/20">
+                  <div className="flex items-start gap-3">
+                    <div className="text-2xl">🚀</div>
+                    <div className="flex-1">
+                      <h4 className="font-semibold mb-2 text-green-400">Early Completion Rewards</h4>
+                      <ul className="text-sm space-y-1 text-muted-foreground">
+                        <li>• Complete tasks early to earn bonus points!</li>
+                        <li>• Bonus: +5% per day early (max +35%)</li>
+                        <li>• Must complete beyond grace period to count as "early"</li>
+                        <li className="text-green-400 font-medium">• Higher priority = higher multipliers</li>
+                      </ul>
+                    </div>
+                  </div>
+                </Card>
+
+                {/* On-Time Completion Factor */}
+                <Card className="p-4 bg-purple-500/5 border-purple-500/20">
+                  <div className="flex items-start gap-3">
+                    <div className="text-2xl">📊</div>
+                    <div className="flex-1">
+                      <h4 className="font-semibold mb-2 text-purple-400">On-Time Completion Factor</h4>
+                      <div className="text-sm space-y-1 text-muted-foreground">
+                        <p className="mb-2">Your on-time rate affects final score:</p>
+                        <div className="grid grid-cols-2 gap-1">
+                          <span>• ≥90%: 100%</span>
+                          <span>• 80-89%: 90%</span>
+                          <span>• 70-79%: 80%</span>
+                          <span>• 60-69%: 70%</span>
+                          <span>• 50-59%: 60%</span>
+                          <span className="text-red-400">• &lt;50%: 35-50%</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </Card>
+              </div>
+
+              {/* Task Multiplier Example */}
+              <Card className="p-4 mt-4 bg-accent/5 border-accent/20">
+                <div className="flex items-start gap-3">
+                  <div className="text-2xl">📌</div>
+                  <div className="flex-1">
+                    <h4 className="font-semibold mb-3">Example Task Calculation</h4>
+                    <div className="text-sm space-y-2 text-muted-foreground">
+                      <p className="font-medium text-foreground">Task: "Complete report" (Hard difficulty, High priority, 2 days early)</p>
+                      <div className="pl-4 space-y-1 border-l-2 border-accent/30">
+                        <p>Base: 15 pts (hard) × 2.1 multiplier</p>
+                        <p className="text-xs pl-4">→ (1.0 base + 0.5 high priority + 0.4 hard + 0.2 urgency) = 31.5 pts</p>
+                        <p>Early bonus: +10% (2 days × 5%) = 34.65 pts</p>
+                        <p>Your contribution: 4 of 8 remarks (50%) = <span className="text-green-400 font-semibold">17.33 pts earned</span></p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </Card>
+
+              {/* Multiplier Breakdown */}
+              <Card className="p-4 mt-4 bg-muted/20">
+                <h4 className="font-semibold mb-3 flex items-center gap-2">
+                  <Info className="w-4 h-4" />
+                  Task Score Multiplier Breakdown
+                </h4>
+                <div className="grid md:grid-cols-3 gap-4 text-sm">
+                  <div>
+                    <p className="font-medium mb-2 text-foreground">Base Points by Difficulty:</p>
+                    <ul className="space-y-1 text-muted-foreground">
+                      <li>• Easy: 5 pts</li>
+                      <li>• Moderate: 10 pts</li>
+                      <li>• Hard: 15 pts</li>
+                      <li>• Very Hard: 20 pts</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <p className="font-medium mb-2 text-foreground">Priority Bonuses:</p>
+                    <ul className="space-y-1 text-muted-foreground">
+                      <li>• High: +50%</li>
+                      <li>• Medium: +25%</li>
+                      <li>• Low: 0%</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <p className="font-medium mb-2 text-foreground">Urgency Bonuses:</p>
+                    <ul className="space-y-1 text-muted-foreground">
+                      <li>• &lt;24h: +50%</li>
+                      <li>• 24-48h: +30%</li>
+                      <li>• 48-72h: +20%</li>
+                      <li>• 3-7 days: +10%</li>
+                    </ul>
+                  </div>
+                </div>
+              </Card>
+            </CollapsibleContent>
+          </Collapsible>
+        </Card>
+
         {/* Performance History Chart */}
         {historicalPerformance && historicalPerformance.length > 0 && (
           <PerformanceHistoryChart data={historicalPerformance} />
@@ -575,9 +723,167 @@ const PerformanceDashboard = ({ userId, userName }: PerformanceDashboardProps) =
         </div>
       </div>
 
+      {/* Scoring Guide Section */}
+      <Card className="border-2 border-primary/20 bg-gradient-to-br from-primary/5 to-transparent">
+        <Collapsible open={isGuideOpen} onOpenChange={setIsGuideOpen}>
+          <CollapsibleTrigger asChild>
+            <Button variant="ghost" className="w-full justify-between p-6 h-auto hover:bg-primary/5">
+              <div className="flex items-center gap-3">
+                <BookOpen className="w-5 h-5 text-primary" />
+                <div className="text-left">
+                  <h3 className="text-lg font-semibold">📚 How Performance Scoring Works</h3>
+                  <p className="text-sm text-muted-foreground">Learn how your score is calculated and how to maximize your allowance</p>
+                </div>
+              </div>
+              <ChevronDown className={`w-5 h-5 transition-transform ${isGuideOpen ? 'rotate-180' : ''}`} />
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent className="px-6 pb-6">
+            <div className="grid gap-4 md:grid-cols-2 mt-4">
+              {/* Why Remarks Matter */}
+              <Card className="p-4 bg-blue-500/5 border-blue-500/20">
+                <div className="flex items-start gap-3">
+                  <div className="text-2xl">🔔</div>
+                  <div className="flex-1">
+                    <h4 className="font-semibold mb-2 text-blue-400">Why Remarks Matter</h4>
+                    <ul className="text-sm space-y-1 text-muted-foreground">
+                      <li>• Only tasks you add progress remarks to count toward your score</li>
+                      <li>• Your credit = (Your remarks ÷ Total remarks) × Task points</li>
+                      <li>• Example: 3 of your remarks out of 10 total = 30% of task credit</li>
+                      <li className="text-yellow-400 font-medium">• No remarks = No credit (even if assigned!)</li>
+                    </ul>
+                  </div>
+                </div>
+              </Card>
+
+              {/* Late Penalty System */}
+              <Card className="p-4 bg-red-500/5 border-red-500/20">
+                <div className="flex items-start gap-3">
+                  <div className="text-2xl">⏰</div>
+                  <div className="flex-1">
+                    <h4 className="font-semibold mb-2 text-red-400">Late Penalty System</h4>
+                    <ul className="text-sm space-y-1 text-muted-foreground">
+                      <li>• Grace periods: Easy 2h | Moderate 6h | Hard 12h | Very Hard 24h</li>
+                      <li>• After grace: -0.5% per hour late (max -30%)</li>
+                      <li className="text-red-400 font-medium">• Urgency bonus forfeited if overdue</li>
+                      <li>• Approved third-party dependencies waive penalties</li>
+                    </ul>
+                  </div>
+                </div>
+              </Card>
+
+              {/* Early Completion Rewards */}
+              <Card className="p-4 bg-green-500/5 border-green-500/20">
+                <div className="flex items-start gap-3">
+                  <div className="text-2xl">🚀</div>
+                  <div className="flex-1">
+                    <h4 className="font-semibold mb-2 text-green-400">Early Completion Rewards</h4>
+                    <ul className="text-sm space-y-1 text-muted-foreground">
+                      <li>• Complete tasks early to earn bonus points!</li>
+                      <li>• Bonus: +5% per day early (max +35%)</li>
+                      <li>• Must complete beyond grace period to count as "early"</li>
+                      <li className="text-green-400 font-medium">• Higher priority = higher multipliers</li>
+                    </ul>
+                  </div>
+                </div>
+              </Card>
+
+              {/* On-Time Completion Factor */}
+              <Card className="p-4 bg-purple-500/5 border-purple-500/20">
+                <div className="flex items-start gap-3">
+                  <div className="text-2xl">📊</div>
+                  <div className="flex-1">
+                    <h4 className="font-semibold mb-2 text-purple-400">On-Time Completion Factor</h4>
+                    <div className="text-sm space-y-1 text-muted-foreground">
+                      <p className="mb-2">Your on-time rate affects final score:</p>
+                      <div className="grid grid-cols-2 gap-1">
+                        <span>• ≥90%: 100%</span>
+                        <span>• 80-89%: 90%</span>
+                        <span>• 70-79%: 80%</span>
+                        <span>• 60-69%: 70%</span>
+                        <span>• 50-59%: 60%</span>
+                        <span className="text-red-400">• &lt;50%: 35-50%</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </Card>
+            </div>
+
+            {/* Task Multiplier Example */}
+            <Card className="p-4 mt-4 bg-accent/5 border-accent/20">
+              <div className="flex items-start gap-3">
+                <div className="text-2xl">📌</div>
+                <div className="flex-1">
+                  <h4 className="font-semibold mb-3">Example Task Calculation</h4>
+                  <div className="text-sm space-y-2 text-muted-foreground">
+                    <p className="font-medium text-foreground">Task: "Complete report" (Hard difficulty, High priority, 2 days early)</p>
+                    <div className="pl-4 space-y-1 border-l-2 border-accent/30">
+                      <p>Base: 15 pts (hard) × 2.1 multiplier</p>
+                      <p className="text-xs pl-4">→ (1.0 base + 0.5 high priority + 0.4 hard + 0.2 urgency) = 31.5 pts</p>
+                      <p>Early bonus: +10% (2 days × 5%) = 34.65 pts</p>
+                      <p>Your contribution: 4 of 8 remarks (50%) = <span className="text-green-400 font-semibold">17.33 pts earned</span></p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </Card>
+
+            {/* Multiplier Breakdown */}
+            <Card className="p-4 mt-4 bg-muted/20">
+              <h4 className="font-semibold mb-3 flex items-center gap-2">
+                <Info className="w-4 h-4" />
+                Task Score Multiplier Breakdown
+              </h4>
+              <div className="grid md:grid-cols-3 gap-4 text-sm">
+                <div>
+                  <p className="font-medium mb-2 text-foreground">Base Points by Difficulty:</p>
+                  <ul className="space-y-1 text-muted-foreground">
+                    <li>• Easy: 5 pts</li>
+                    <li>• Moderate: 10 pts</li>
+                    <li>• Hard: 15 pts</li>
+                    <li>• Very Hard: 20 pts</li>
+                  </ul>
+                </div>
+                <div>
+                  <p className="font-medium mb-2 text-foreground">Priority Bonuses:</p>
+                  <ul className="space-y-1 text-muted-foreground">
+                    <li>• High: +50%</li>
+                    <li>• Medium: +25%</li>
+                    <li>• Low: 0%</li>
+                  </ul>
+                </div>
+                <div>
+                  <p className="font-medium mb-2 text-foreground">Urgency Bonuses:</p>
+                  <ul className="space-y-1 text-muted-foreground">
+                    <li>• &lt;24h: +50%</li>
+                    <li>• 24-48h: +30%</li>
+                    <li>• 48-72h: +20%</li>
+                    <li>• 3-7 days: +10%</li>
+                  </ul>
+                </div>
+              </div>
+            </Card>
+          </CollapsibleContent>
+        </Collapsible>
+      </Card>
+
       {/* Performance History Chart */}
       {historicalPerformance && historicalPerformance.length > 0 && (
         <PerformanceHistoryChart data={historicalPerformance} />
+      )}
+
+      {/* Warning Banners */}
+      {taskStats && taskStats.userRemarksCount === 0 && taskStats.totalTasks > 0 && (
+        <Card className="p-4 bg-yellow-500/10 border-2 border-yellow-500/30">
+          <div className="flex items-center gap-3">
+            <div className="text-2xl">⚠️</div>
+            <div>
+              <p className="font-semibold text-yellow-400">No Remarks Added</p>
+              <p className="text-sm text-muted-foreground">Add progress remarks to assigned tasks to earn performance credit!</p>
+            </div>
+          </div>
+        </Card>
       )}
 
       {/* Task Overview - Always Show */}
