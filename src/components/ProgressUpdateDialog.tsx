@@ -8,7 +8,7 @@ import { Badge } from "./ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
-import { formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow, differenceInHours } from "date-fns";
 import { Upload, X, Camera, Image as ImageIcon } from "lucide-react";
 
 interface ProgressUpdateDialogProps {
@@ -23,6 +23,7 @@ interface ProgressUpdateDialogProps {
   taskPriority?: "high" | "medium" | "low" | "reminder";
   taskDepartment?: string;
   requiresCompletionApproval?: boolean;
+  dueDate?: string;
 }
 
 interface RemarkWithUser {
@@ -48,6 +49,7 @@ export const ProgressUpdateDialog = ({
   taskPriority,
   taskDepartment,
   requiresCompletionApproval = false,
+  dueDate,
 }: ProgressUpdateDialogProps) => {
   const [remark, setRemark] = useState("");
   const [sliderProgress, setSliderProgress] = useState(currentProgress);
@@ -350,6 +352,21 @@ export const ProgressUpdateDialog = ({
     }
   };
 
+  const getRemarkTiming = (remarkDate: string) => {
+    if (!dueDate) return null;
+    const due = new Date(dueDate);
+    const remarkTime = new Date(remarkDate);
+    const diffHours = differenceInHours(due, remarkTime);
+    
+    if (diffHours > 0) {
+      const hours = Math.abs(diffHours);
+      return { text: `${hours}h early`, isEarly: true };
+    } else {
+      const hours = Math.abs(diffHours);
+      return { text: `${hours}h late`, isEarly: false };
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={(newOpen) => { if (!newOpen) handleClose(); }}>
       <DialogContent 
@@ -387,22 +404,33 @@ export const ProgressUpdateDialog = ({
             <div className="space-y-2">
               <Label className="text-sm font-semibold">Recent Remarks</Label>
               <div className="space-y-2 max-h-[300px] overflow-y-auto">
-                {displayedRemarks.map((remarkItem) => (
-                  <div key={remarkItem.id} className="glass p-3 rounded-lg space-y-1">
-                    <p className="text-sm">{remarkItem.remark}</p>
-                    <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      <span>
-                        👤 {remarkItem.profiles?.full_name || "Unknown User"}
-                      </span>
-                      <span>
-                        {formatDistanceToNow(new Date(remarkItem.created_at), { addSuffix: true })}
-                      </span>
+                {displayedRemarks.map((remarkItem) => {
+                  const timing = getRemarkTiming(remarkItem.created_at);
+                  return (
+                    <div key={remarkItem.id} className="glass p-3 rounded-lg space-y-2">
+                      <p className="text-sm">{remarkItem.remark}</p>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Badge variant="outline" className="text-xs">
+                          👤 {remarkItem.profiles?.full_name || "Unknown User"}
+                        </Badge>
+                        <Badge variant="outline" className="text-xs">
+                          🕐 {formatDistanceToNow(new Date(remarkItem.created_at), { addSuffix: true })}
+                        </Badge>
+                        {timing && (
+                          <Badge className={cn(
+                            "text-xs",
+                            timing.isEarly ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"
+                          )}>
+                            {timing.isEarly ? "✅" : "⚠️"} {timing.text}
+                          </Badge>
+                        )}
+                        <Badge variant="outline" className="text-xs">
+                          Progress: {remarkItem.progress_value}%
+                        </Badge>
+                      </div>
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      Progress: {remarkItem.progress_value}%
-                    </p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
               {remainingCount > 0 && (
                 <Button

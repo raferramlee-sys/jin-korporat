@@ -77,6 +77,13 @@ export const CompletedTaskSummaryDialog = ({
     }
   }, [open, taskId]);
 
+  // Recalculate contributor scores when finalScore is ready
+  useEffect(() => {
+    if (remarks.length > 0 && taskScore.finalScore > 0) {
+      calculateContributorScores(remarks);
+    }
+  }, [taskScore.finalScore, remarks.length]);
+
   const fetchRemarks = async () => {
     const { data, error } = await supabase
       .from("progress_remarks")
@@ -108,9 +115,6 @@ export const CompletedTaskSummaryDialog = ({
       if (completionRemark?.image_url) {
         setCompletionImage(completionRemark.image_url);
       }
-
-      // Calculate contributor scores
-      calculateContributorScores(remarksWithUsers);
     }
   };
 
