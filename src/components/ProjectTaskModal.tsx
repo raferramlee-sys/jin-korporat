@@ -35,13 +35,18 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
     tags: "",
     progress: 0,
     requires_completion_approval: false,
-        cycle_type: "none",
-        cycle_config: {
-          reset_time: "08:00",
-          due_time: "17:00",
-          reset_day: 1,
-          due_day: 3,
-        },
+    cycle_type: "none",
+    cycle_config: {
+      reset_time: "08:00",
+      due_time: "17:00",
+      reset_day: 1,
+      due_day: 3,
+    },
+    has_third_party_dependency: false,
+    dependency_name: "",
+    dependency_type: "",
+    dependency_description: "",
+    follow_up_interval_days: 7,
   });
 
   useEffect(() => {
@@ -69,6 +74,11 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
           reset_day: 1,
           due_day: 3,
         },
+        has_third_party_dependency: task.has_third_party_dependency || false,
+        dependency_name: task.dependency_name || "",
+        dependency_type: task.dependency_type || "",
+        dependency_description: task.dependency_description || "",
+        follow_up_interval_days: task.follow_up_interval_days || 7,
       });
     } else {
       setFormData({
@@ -90,6 +100,11 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
           reset_day: 1,
           due_day: 3,
         },
+        has_third_party_dependency: false,
+        dependency_name: "",
+        dependency_type: "",
+        dependency_description: "",
+        follow_up_interval_days: 7,
       });
     }
   }, [task, open]);
@@ -221,6 +236,29 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
           taskData.tags = formData.tags.split(",").map(t => t.trim()).filter(t => t);
         } else {
           taskData.tags = [];
+        }
+
+        // Add third-party dependency fields
+        if (formData.has_third_party_dependency) {
+          if (!formData.dependency_name.trim()) {
+            toast({
+              variant: "destructive",
+              title: "Third-Party Name Required",
+              description: "Please enter the name of the third-party organization.",
+            });
+            return;
+          }
+          taskData.has_third_party_dependency = true;
+          taskData.dependency_name = formData.dependency_name;
+          taskData.dependency_type = formData.dependency_type;
+          taskData.dependency_description = formData.dependency_description;
+          taskData.follow_up_interval_days = formData.follow_up_interval_days;
+          taskData.dependency_status = isAdmin ? 'approved' : 'pending';
+          taskData.dependency_marked_at = new Date().toISOString();
+          if (isAdmin) {
+            taskData.dependency_approved_by = user.id;
+            taskData.dependency_approved_at = new Date().toISOString();
+          }
         }
 
         if (task) {
@@ -523,6 +561,89 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
             <Label htmlFor="requires_completion_approval" className="cursor-pointer text-sm">
               Require approval before marking as complete
             </Label>
+          </div>
+
+          {/* Third-Party Dependency Section */}
+          <div className="p-4 glass rounded-lg space-y-4 border-2 border-orange-500/30">
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="has_third_party_dependency"
+                checked={formData.has_third_party_dependency}
+                onChange={(e) => setFormData({ ...formData, has_third_party_dependency: e.target.checked })}
+                className="w-4 h-4 cursor-pointer"
+              />
+              <Label htmlFor="has_third_party_dependency" className="cursor-pointer font-semibold">
+                🔗 Third-Party Dependency (Waives Late Penalty)
+              </Label>
+            </div>
+            
+            {formData.has_third_party_dependency && (
+              <div className="space-y-3 pl-6">
+                <div>
+                  <Label htmlFor="dependency_name">Third-Party Name *</Label>
+                  <Input
+                    id="dependency_name"
+                    value={formData.dependency_name}
+                    onChange={(e) => setFormData({ ...formData, dependency_name: e.target.value })}
+                    placeholder="e.g., MOH, Vendor ABC, Client XYZ"
+                    required={formData.has_third_party_dependency}
+                  />
+                </div>
+                
+                <div>
+                  <Label htmlFor="dependency_type">Dependency Type</Label>
+                  <Select 
+                    value={formData.dependency_type} 
+                    onValueChange={(value) => setFormData({ ...formData, dependency_type: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="government">Government Agency</SelectItem>
+                      <SelectItem value="vendor">Vendor</SelectItem>
+                      <SelectItem value="client">Client</SelectItem>
+                      <SelectItem value="partner">External Partner</SelectItem>
+                      <SelectItem value="other">Other</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div>
+                  <Label htmlFor="dependency_description">What are you waiting for?</Label>
+                  <Textarea
+                    id="dependency_description"
+                    value={formData.dependency_description}
+                    onChange={(e) => setFormData({ ...formData, dependency_description: e.target.value })}
+                    placeholder="e.g., Waiting for MOH approval letter"
+                    rows={2}
+                  />
+                </div>
+                
+                <div>
+                  <Label htmlFor="follow_up_interval">Follow-up Interval</Label>
+                  <Select 
+                    value={formData.follow_up_interval_days.toString()} 
+                    onValueChange={(value) => setFormData({ ...formData, follow_up_interval_days: parseInt(value) })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="2">Every 2 days</SelectItem>
+                      <SelectItem value="4">Every 4 days</SelectItem>
+                      <SelectItem value="7">Weekly</SelectItem>
+                      <SelectItem value="14">Bi-weekly</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div className="p-2 bg-yellow-500/10 border border-yellow-500/30 rounded text-xs text-yellow-400">
+                  ⚠️ {isAdmin ? "As admin, dependency will be auto-approved." : "Dependency requires admin approval before late penalties are waived."}
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="flex justify-end gap-2">

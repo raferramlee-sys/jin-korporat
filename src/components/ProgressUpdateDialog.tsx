@@ -52,6 +52,7 @@ export const ProgressUpdateDialog = ({
   dueDate,
 }: ProgressUpdateDialogProps) => {
   const [remark, setRemark] = useState("");
+  const [originalRemark, setOriginalRemark] = useState("");
   const [sliderProgress, setSliderProgress] = useState(currentProgress);
   const [recentRemarks, setRecentRemarks] = useState<RemarkWithUser[]>([]);
   const [showAllRemarks, setShowAllRemarks] = useState(false);
@@ -70,7 +71,12 @@ export const ProgressUpdateDialog = ({
   // Prefill remark with task description when dialog opens
   useEffect(() => {
     if (open && taskDescription) {
-      setRemark(`${taskDescription}\n\n[Fill details here]`);
+      const prefillText = `${taskDescription}\n\n[Fill details here]`;
+      setRemark(prefillText);
+      setOriginalRemark(prefillText);
+    } else if (open) {
+      setRemark("");
+      setOriginalRemark("");
     }
   }, [open, taskDescription]);
 
@@ -212,10 +218,10 @@ export const ProgressUpdateDialog = ({
   };
 
   const handleSubmit = async () => {
-    if (!remark.trim()) {
+    if (!remark.trim() || remark.trim() === originalRemark.trim()) {
       toast({
         title: "Remark Required",
-        description: "Please add a remark about this progress update.",
+        description: "Please modify the remark text to describe your progress update.",
         variant: "destructive",
       });
       return;
@@ -332,6 +338,7 @@ export const ProgressUpdateDialog = ({
   const handleClose = () => {
     onOpenChange(false);
     setRemark("");
+    setOriginalRemark("");
     setSliderProgress(currentProgress);
     setShowAllRemarks(false);
     setAllRemarks([]);
@@ -339,7 +346,7 @@ export const ProgressUpdateDialog = ({
     setImagePreview(null);
   };
 
-  const isRemarkEntered = remark.trim().length > 0;
+  const isRemarkChanged = remark.trim() !== originalRemark.trim() && remark.trim().length > 0;
   const displayedRemarks = showAllRemarks ? allRemarks : recentRemarks;
   const remainingCount = totalRemarksCount - recentRemarks.length;
 
@@ -472,13 +479,13 @@ export const ProgressUpdateDialog = ({
               onValueChange={(value) => setSliderProgress(value[0])}
               max={100}
               step={5}
-              disabled={!isRemarkEntered}
-              className={cn("mt-2", !isRemarkEntered && "opacity-50 cursor-not-allowed")}
+              disabled={!isRemarkChanged}
+              className={cn("mt-2", !isRemarkChanged && "opacity-50 cursor-not-allowed")}
             />
             <p className="text-xs text-muted-foreground">
-              {isRemarkEntered 
+              {isRemarkChanged 
                 ? "0% = To Do, 1-99% = In Progress, 100% = Done"
-                : "⚠️ Enter a remark above to enable progress slider"}
+                : "⚠️ Modify the remark text above to enable progress slider"}
             </p>
           </div>
 

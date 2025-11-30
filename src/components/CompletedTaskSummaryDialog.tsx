@@ -58,6 +58,7 @@ export const CompletedTaskSummaryDialog = ({
   const [remarks, setRemarks] = useState<RemarkWithUser[]>([]);
   const [completionImage, setCompletionImage] = useState<string | null>(null);
   const [contributorScores, setContributorScores] = useState<ContributorScore[]>([]);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [taskScore, setTaskScore] = useState({
     basePoints: 0,
     priorityBonus: 0,
@@ -69,6 +70,22 @@ export const CompletedTaskSummaryDialog = ({
     isLate: false,
     hoursLate: 0,
   });
+
+  useEffect(() => {
+    const checkAdmin = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", user.id)
+          .eq("role", "admin")
+          .single();
+        setIsAdmin(!!data);
+      }
+    };
+    checkAdmin();
+  }, []);
 
   useEffect(() => {
     if (open && taskId) {
@@ -472,8 +489,23 @@ export const CompletedTaskSummaryDialog = ({
           </div>
         </div>
 
-        <DialogFooter>
-          <Button onClick={() => onOpenChange(false)} variant="default">
+        <DialogFooter className="flex justify-between">
+          {isAdmin && (
+            <Button 
+              onClick={() => {
+                // Close this dialog and trigger edit modal in parent
+                onOpenChange(false);
+                // Parent component should handle opening edit modal
+                window.dispatchEvent(new CustomEvent('edit-completed-task', { 
+                  detail: { taskId, taskType } 
+                }));
+              }} 
+              variant="outline"
+            >
+              Edit Task
+            </Button>
+          )}
+          <Button onClick={() => onOpenChange(false)} variant="default" className="ml-auto">
             Close
           </Button>
         </DialogFooter>

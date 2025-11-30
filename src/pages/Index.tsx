@@ -34,6 +34,8 @@ const Index = () => {
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [selectedTask, setSelectedTask] = useState<any>(null);
   const [editingRoutineTask, setEditingRoutineTask] = useState<any>(null);
+  const [duplicateProjectTask, setDuplicateProjectTask] = useState<any>(null);
+  const [duplicateRoutineTask, setDuplicateRoutineTask] = useState<any>(null);
   const [showRightSidebar, setShowRightSidebar] = useState(false);
   const [forcePasswordChange, setForcePasswordChange] = useState(false);
   const [showProfileDialog, setShowProfileDialog] = useState(false);
@@ -93,6 +95,31 @@ const Index = () => {
 
     return () => subscription.unsubscribe();
   }, []);
+
+  // Handle Edit Completed Task event from CompletedTaskSummaryDialog
+  useEffect(() => {
+    const handleEditCompletedTask = (event: any) => {
+      const { taskId, taskType } = event.detail;
+      if (taskType === "project") {
+        const task = projectTasks.find(t => t.id === taskId);
+        if (task) {
+          setSelectedTask(task);
+          setShowProjectModal(true);
+        }
+      } else {
+        const task = routineTasks.find(t => t.id === taskId);
+        if (task) {
+          setEditingRoutineTask(task);
+          setShowRoutineModal(true);
+        }
+      }
+    };
+
+    window.addEventListener('edit-completed-task', handleEditCompletedTask as EventListener);
+    return () => {
+      window.removeEventListener('edit-completed-task', handleEditCompletedTask as EventListener);
+    };
+  }, [projectTasks, routineTasks]);
 
   // Separate effect for approval popup timing - only trigger when all values are loaded
   useEffect(() => {
@@ -160,9 +187,36 @@ const Index = () => {
   const handleSaveProject = (taskData: any) => {
     if (taskData.id) {
       updateTask(taskData.id, taskData);
+    } else if (!duplicateProjectTask) {
+      createTask(taskData);
     } else {
-    createTask(taskData);
+      // Duplicating - create a new task
+      const { id, ...taskDataWithoutId } = taskData;
+      createTask(taskDataWithoutId);
     }
+    setDuplicateProjectTask(null);
+  };
+
+  const handleDuplicateProject = (task: any) => {
+    const duplicatedTask = { 
+      ...task, 
+      title: `${task.title} (Copy)`,
+      id: undefined, // Remove ID so it creates a new task
+    };
+    setDuplicateProjectTask(duplicatedTask);
+    setSelectedTask(duplicatedTask);
+    setShowProjectModal(true);
+  };
+
+  const handleDuplicateRoutine = (task: any) => {
+    const duplicatedTask = { 
+      ...task, 
+      title: `${task.title} (Copy)`,
+      id: undefined, // Remove ID so it creates a new task
+    };
+    setDuplicateRoutineTask(duplicatedTask);
+    setEditingRoutineTask(duplicatedTask);
+    setShowRoutineModal(true);
   };
 
   const getInitials = (name: string) => {
@@ -205,6 +259,7 @@ const Index = () => {
               filters={filters}
               onFiltersChange={setFilters}
               onProgressUpdate={updateTask}
+              onDuplicate={handleDuplicateProject}
             />
           ) : (
             <RoutineBoard
@@ -218,6 +273,7 @@ const Index = () => {
               filters={filters}
               onFiltersChange={setFilters}
               onProgressUpdate={updateTaskStatus}
+              onDuplicate={handleDuplicateRoutine}
             />
           )}
 
@@ -276,6 +332,7 @@ const Index = () => {
         onClose={() => {
           setShowProjectModal(false);
           setSelectedTask(null);
+          setDuplicateProjectTask(null);
         }}
         onSave={(taskData) => {
           // Only save as project task if it's not a routine conversion
@@ -286,7 +343,7 @@ const Index = () => {
           fetchProjectTasks();
           fetchRoutineTasks();
         }}
-        task={selectedTask}
+        task={selectedTask || duplicateProjectTask}
       />
 
       <RoutineTaskModal
@@ -295,13 +352,15 @@ const Index = () => {
           setShowRoutineModal(false);
           setSelectedTask(null);
           setEditingRoutineTask(null);
+          setDuplicateRoutineTask(null);
         }}
         onSave={() => {
           // Refresh both in case task was converted to project
           fetchRoutineTasks();
           fetchProjectTasks();
+          setDuplicateRoutineTask(null);
         }}
-        task={editingRoutineTask || selectedTask}
+        task={editingRoutineTask || selectedTask || duplicateRoutineTask}
       />
 
       <TaskDetailsModal

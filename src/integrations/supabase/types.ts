@@ -553,9 +553,18 @@ export type Database = {
           cycle_config: Json
           cycle_type: Database["public"]["Enums"]["cycle_type"]
           department: string | null
+          dependency_approved_at: string | null
+          dependency_approved_by: string | null
+          dependency_description: string | null
+          dependency_marked_at: string | null
+          dependency_name: string | null
+          dependency_status: string | null
+          dependency_type: string | null
           description: string | null
           difficulty: Database["public"]["Enums"]["task_difficulty"] | null
           due_date: string
+          follow_up_interval_days: number | null
+          has_third_party_dependency: boolean | null
           id: string
           last_reset_date: string | null
           next_reset_date: string
@@ -577,9 +586,18 @@ export type Database = {
           cycle_config: Json
           cycle_type: Database["public"]["Enums"]["cycle_type"]
           department?: string | null
+          dependency_approved_at?: string | null
+          dependency_approved_by?: string | null
+          dependency_description?: string | null
+          dependency_marked_at?: string | null
+          dependency_name?: string | null
+          dependency_status?: string | null
+          dependency_type?: string | null
           description?: string | null
           difficulty?: Database["public"]["Enums"]["task_difficulty"] | null
           due_date: string
+          follow_up_interval_days?: number | null
+          has_third_party_dependency?: boolean | null
           id?: string
           last_reset_date?: string | null
           next_reset_date: string
@@ -601,9 +619,18 @@ export type Database = {
           cycle_config?: Json
           cycle_type?: Database["public"]["Enums"]["cycle_type"]
           department?: string | null
+          dependency_approved_at?: string | null
+          dependency_approved_by?: string | null
+          dependency_description?: string | null
+          dependency_marked_at?: string | null
+          dependency_name?: string | null
+          dependency_status?: string | null
+          dependency_type?: string | null
           description?: string | null
           difficulty?: Database["public"]["Enums"]["task_difficulty"] | null
           due_date?: string
+          follow_up_interval_days?: number | null
+          has_third_party_dependency?: boolean | null
           id?: string
           last_reset_date?: string | null
           next_reset_date?: string
@@ -798,9 +825,18 @@ export type Database = {
           comments_count: number | null
           created_at: string | null
           department: string | null
+          dependency_approved_at: string | null
+          dependency_approved_by: string | null
+          dependency_description: string | null
+          dependency_marked_at: string | null
+          dependency_name: string | null
+          dependency_status: string | null
+          dependency_type: string | null
           description: string | null
           difficulty: Database["public"]["Enums"]["task_difficulty"] | null
           due_date: string | null
+          follow_up_interval_days: number | null
+          has_third_party_dependency: boolean | null
           id: string
           priority: Database["public"]["Enums"]["task_priority"] | null
           progress: number | null
@@ -818,9 +854,18 @@ export type Database = {
           comments_count?: number | null
           created_at?: string | null
           department?: string | null
+          dependency_approved_at?: string | null
+          dependency_approved_by?: string | null
+          dependency_description?: string | null
+          dependency_marked_at?: string | null
+          dependency_name?: string | null
+          dependency_status?: string | null
+          dependency_type?: string | null
           description?: string | null
           difficulty?: Database["public"]["Enums"]["task_difficulty"] | null
           due_date?: string | null
+          follow_up_interval_days?: number | null
+          has_third_party_dependency?: boolean | null
           id?: string
           priority?: Database["public"]["Enums"]["task_priority"] | null
           progress?: number | null
@@ -838,9 +883,18 @@ export type Database = {
           comments_count?: number | null
           created_at?: string | null
           department?: string | null
+          dependency_approved_at?: string | null
+          dependency_approved_by?: string | null
+          dependency_description?: string | null
+          dependency_marked_at?: string | null
+          dependency_name?: string | null
+          dependency_status?: string | null
+          dependency_type?: string | null
           description?: string | null
           difficulty?: Database["public"]["Enums"]["task_difficulty"] | null
           due_date?: string | null
+          follow_up_interval_days?: number | null
+          has_third_party_dependency?: boolean | null
           id?: string
           priority?: Database["public"]["Enums"]["task_priority"] | null
           progress?: number | null
