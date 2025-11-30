@@ -28,6 +28,9 @@ interface RoutineTask {
   created_at?: string;
   progress?: number;
   requires_completion_approval?: boolean;
+  has_third_party_dependency?: boolean;
+  dependency_name?: string;
+  dependency_status?: string;
 }
 
 interface RoutineBoardProps {
@@ -150,6 +153,9 @@ const RoutineBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange,
               department={task.department}
               progress={task.progress || 0}
               requiresCompletionApproval={task.requires_completion_approval}
+              hasDependency={task.has_third_party_dependency}
+              dependencyName={task.dependency_name}
+              dependencyStatus={task.dependency_status}
               onEdit={() => onTaskClick(task)}
               onProgressUpdate={onProgressUpdate}
               onDuplicate={onDuplicate}

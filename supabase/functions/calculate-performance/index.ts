@@ -62,7 +62,7 @@ serve(async (req) => {
     // Fetch completed project tasks for the period (exclude reminders)
     let projectQuery = supabase
       .from("tasks")
-      .select("id, title, user_id, assignees, priority, difficulty, status, due_date, created_at, updated_at, department")
+      .select("id, title, user_id, assignees, priority, difficulty, status, due_date, created_at, updated_at, department, has_third_party_dependency, dependency_status")
       .eq("status", "done")
       .neq("priority", "reminder")
       .gte("updated_at", startDate.toISOString())
@@ -78,7 +78,7 @@ serve(async (req) => {
     // Fetch completed routine tasks for the period (exclude reminders)
     let routineQuery = supabase
       .from("routine_tasks")
-      .select("id, title, user_id, assignees, priority, difficulty, status, due_date, created_at, updated_at, department")
+      .select("id, title, user_id, assignees, priority, difficulty, status, due_date, created_at, updated_at, department, has_third_party_dependency, dependency_status")
       .eq("status", "done")
       .neq("priority", "reminder")
       .gte("updated_at", startDate.toISOString())
@@ -210,7 +210,10 @@ serve(async (req) => {
         let timeMultiplier = 1.0;
         let ontimeStatus = true;
         
-        if (task.due_date) {
+        // Check if late penalty should be skipped due to approved third-party dependency
+        const hasApprovedDependency = task.has_third_party_dependency && task.dependency_status === 'approved';
+        
+        if (task.due_date && !hasApprovedDependency) {
           const dueDate = new Date(task.due_date);
           const completedDate = new Date(task.updated_at);
           const diffHours = (dueDate.getTime() - completedDate.getTime()) / (1000 * 60 * 60);
@@ -233,6 +236,10 @@ serve(async (req) => {
             // Within grace period
             ontimeStatus = true;
           }
+        } else if (hasApprovedDependency) {
+          // Approved dependency: no late penalty, treat as on-time
+          ontimeStatus = true;
+          console.log(`Task ${task.id} has approved dependency - late penalty waived`);
         }
 
         // Calculate task multiplier (urgency bonus forfeited if overdue)

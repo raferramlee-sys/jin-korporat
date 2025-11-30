@@ -31,6 +31,9 @@ interface TaskCardProps {
   department?: string;
   status?: string;
   requiresCompletionApproval?: boolean;
+  hasDependency?: boolean;
+  dependencyName?: string;
+  dependencyStatus?: string;
   onEdit?: () => void;
   onProgressUpdate?: (id: string, updates: any) => Promise<void>;
   onDuplicate?: (task: any) => void;
@@ -53,6 +56,9 @@ const TaskCard = ({
   department,
   status,
   requiresCompletionApproval = false,
+  hasDependency = false,
+  dependencyName,
+  dependencyStatus,
   onEdit,
   onProgressUpdate,
   onDuplicate,
@@ -449,13 +455,30 @@ const TaskCard = ({
       )}
 
       {/* Department */}
-      {department && (
-        <div className="flex items-center gap-2 mb-3">
+      <div className="flex items-center gap-2 mb-3 flex-wrap">
+        {department && (
           <Badge className="bg-primary/20 text-primary text-xs">
             {department}
           </Badge>
-        </div>
-      )}
+        )}
+        
+        {/* Third-Party Dependency Badge */}
+        {hasDependency && dependencyStatus === 'pending' && (
+          <Badge className="bg-yellow-500/20 text-yellow-400 text-xs">
+            🔗 Dependency Pending Approval
+          </Badge>
+        )}
+        {hasDependency && dependencyStatus === 'approved' && dependencyName && (
+          <Badge className="bg-blue-500/20 text-blue-400 text-xs" title="Late penalty waived">
+            🔗 Waiting: {dependencyName}
+          </Badge>
+        )}
+        {hasDependency && dependencyStatus === 'rejected' && (
+          <Badge className="bg-red-500/20 text-red-400 text-xs">
+            ❌ Dependency Rejected
+          </Badge>
+        )}
+      </div>
 
       {/* Circular Progress */}
       <div className="mb-3 flex items-center justify-between">
