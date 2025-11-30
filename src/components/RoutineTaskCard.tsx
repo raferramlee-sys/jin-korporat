@@ -93,13 +93,7 @@ const RoutineTaskCard = ({
     const fetchLatestRemark = async () => {
       const { data } = await supabase
         .from("progress_remarks")
-        .select(`
-          remark,
-          created_at,
-          progress_value,
-          image_url,
-          profiles!inner(full_name)
-        `)
+        .select("remark, created_at, progress_value, image_url, user_id")
         .eq("task_id", id)
         .eq("task_type", "routine")
         .order("created_at", { ascending: false })
@@ -107,11 +101,18 @@ const RoutineTaskCard = ({
         .maybeSingle();
       
       if (data) {
+        // Fetch user profile separately
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("full_name")
+          .eq("id", data.user_id)
+          .maybeSingle();
+        
         setLatestRemark({
           remark: data.remark,
           created_at: data.created_at,
           progress_value: data.progress_value,
-          user_name: (data.profiles as any)?.full_name
+          user_name: profile?.full_name
         });
       }
     };
@@ -588,19 +589,20 @@ const RoutineTaskCard = ({
         </Tooltip>
       </TooltipProvider>
 
-      <ProgressUpdateDialog
-        open={progressDialogOpen}
-        onOpenChange={setProgressDialogOpen}
-        taskId={id}
-        taskType="routine"
-        currentProgress={progress}
-        onSubmit={handleProgressUpdate}
-        taskTitle={title}
-        taskDescription={description}
-        taskPriority={priority}
-        taskDepartment={department}
-        requiresCompletionApproval={requiresCompletionApproval}
-      />
+        <ProgressUpdateDialog
+          open={progressDialogOpen}
+          onOpenChange={setProgressDialogOpen}
+          taskId={id}
+          taskType="routine"
+          currentProgress={progress}
+          onSubmit={handleProgressUpdate}
+          taskTitle={title}
+          taskDescription={description}
+          taskPriority={priority}
+          taskDepartment={department}
+          requiresCompletionApproval={requiresCompletionApproval}
+          dueDate={dueDate}
+        />
 
       <DueDateExtensionModal
         open={extensionModalOpen}
