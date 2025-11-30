@@ -22,6 +22,7 @@ import { useTasks } from "@/hooks/useTasks";
 import { useApprovals } from "@/hooks/useApprovals";
 import { useUserRole } from "@/hooks/useUserRole";
 import { supabase } from "@/integrations/supabase/client";
+import { FloatingNotificationBell } from "@/components/FloatingNotificationBell";
 
 const Index = () => {
   const [activeTab, setActiveTab] = useState("kanban");
@@ -226,6 +227,9 @@ const Index = () => {
         {/* Floating Action Buttons */}
         {activeTab !== "users" && activeTab !== "performance" && activeTab !== "perf-settings" && (
           <>
+            {/* Notification Bell */}
+            <FloatingNotificationBell />
+
             {/* Profile Avatar Button */}
             <button
               onClick={() => setShowProfileDialog(true)}
