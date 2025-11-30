@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { usePerformance } from "@/hooks/usePerformance";
-import { Loader2, Calculator, TrendingUp, Info, BookOpen, ChevronDown, User } from "lucide-react";
+import { Loader2, TrendingUp, Info, BookOpen, ChevronDown, User } from "lucide-react";
 import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -35,7 +35,6 @@ const PerformanceDashboard = ({ userId, userName, showUserSelector, users, onUse
   const currentDate = new Date();
   const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear());
   const [selectedMonth, setSelectedMonth] = useState(currentDate.getMonth() + 1);
-  const [isCalculating, setIsCalculating] = useState(false);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
   const { isAdmin } = useUserRole();
 
@@ -93,7 +92,7 @@ const PerformanceDashboard = ({ userId, userName, showUserSelector, users, onUse
     },
   });
 
-  // Fetch real-time task stats and contribution data filtered by selected month
+  // Fetch real-time task stats with LIVE performance calculation
   const { data: taskStats } = useQuery({
     queryKey: ["task-stats", userId, selectedYear, selectedMonth],
     queryFn: async () => {
@@ -103,21 +102,119 @@ const PerformanceDashboard = ({ userId, userName, showUserSelector, users, onUse
       // Get user's email first
       const { data: userProfile } = await supabase
         .from("profiles")
-        .select("email")
+        .select("email, position")
         .eq("id", userId)
         .single();
 
       const userEmail = userProfile?.email;
 
-      // Get ALL tasks the user is assigned to
+      // Get user performance settings
+      const { data: userSettings } = await supabase
+        .from("user_performance_settings")
+        .select("*")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      // Get position template
+      const position = userProfile?.position?.toUpperCase();
+      const { data: positionTemplate } = await supabase
+        .from("position_performance_templates")
+        .select("*")
+        .eq("position", position || "")
+        .maybeSingle();
+
+      // Merge settings (user overrides position template)
+      const settings = {
+        easy_base_points: userSettings?.easy_base_points ?? positionTemplate?.easy_base_points ?? 5,
+        moderate_base_points: userSettings?.moderate_base_points ?? positionTemplate?.moderate_base_points ?? 10,
+        hard_base_points: userSettings?.hard_base_points ?? positionTemplate?.hard_base_points ?? 15,
+        very_hard_base_points: userSettings?.very_hard_base_points ?? positionTemplate?.very_hard_base_points ?? 20,
+        easy_grace_hours: userSettings?.easy_grace_hours ?? positionTemplate?.easy_grace_hours ?? 2,
+        moderate_grace_hours: userSettings?.moderate_grace_hours ?? positionTemplate?.moderate_grace_hours ?? 6,
+        hard_grace_hours: userSettings?.hard_grace_hours ?? positionTemplate?.hard_grace_hours ?? 12,
+        very_hard_grace_hours: userSettings?.very_hard_grace_hours ?? positionTemplate?.very_hard_grace_hours ?? 24,
+        monthly_target_points: userSettings?.monthly_target_points ?? positionTemplate?.monthly_target_points ?? 200,
+        ontime_rate_90_factor: userSettings?.ontime_rate_90_factor ?? positionTemplate?.ontime_rate_90_factor ?? 1.0,
+        ontime_rate_80_factor: userSettings?.ontime_rate_80_factor ?? positionTemplate?.ontime_rate_80_factor ?? 0.9,
+        ontime_rate_70_factor: userSettings?.ontime_rate_70_factor ?? positionTemplate?.ontime_rate_70_factor ?? 0.8,
+        ontime_rate_60_factor: userSettings?.ontime_rate_60_factor ?? positionTemplate?.ontime_rate_60_factor ?? 0.7,
+        ontime_rate_50_factor: userSettings?.ontime_rate_50_factor ?? positionTemplate?.ontime_rate_50_factor ?? 0.6,
+        ontime_rate_25_factor: userSettings?.ontime_rate_25_factor ?? positionTemplate?.ontime_rate_25_factor ?? 0.35,
+        ontime_rate_below_25_factor: userSettings?.ontime_rate_below_25_factor ?? positionTemplate?.ontime_rate_below_25_factor ?? 0.25,
+      };
+
+      // Helper: Get base points by difficulty
+      const getBasePoints = (difficulty: string) => {
+        switch(difficulty) {
+          case 'easy': return settings.easy_base_points;
+          case 'moderate': return settings.moderate_base_points;
+          case 'hard': return settings.hard_base_points;
+          case 'very_hard': return settings.very_hard_base_points;
+          default: return settings.moderate_base_points;
+        }
+      };
+
+      // Helper: Get grace period hours by difficulty
+      const getGracePeriodHours = (difficulty: string) => {
+        switch(difficulty) {
+          case 'easy': return settings.easy_grace_hours;
+          case 'moderate': return settings.moderate_grace_hours;
+          case 'hard': return settings.hard_grace_hours;
+          case 'very_hard': return settings.very_hard_grace_hours;
+          default: return settings.moderate_grace_hours;
+        }
+      };
+
+      // Helper: Calculate task multiplier (additive bonuses)
+      const calculateTaskMultiplier = (task: any, isOverdue: boolean) => {
+        let multiplier = 1.0;
+        
+        // Priority bonus
+        if (task.priority === 'high') multiplier += 0.5;
+        else if (task.priority === 'medium') multiplier += 0.25;
+        
+        // Difficulty bonus
+        if (task.difficulty === 'very_hard') multiplier += 0.6;
+        else if (task.difficulty === 'hard') multiplier += 0.4;
+        else if (task.difficulty === 'moderate') multiplier += 0.2;
+        
+        // Urgency bonus (only if NOT overdue)
+        if (task.due_date && !isOverdue && task.created_at) {
+          const dueDate = new Date(task.due_date);
+          const createdAt = new Date(task.created_at);
+          const hoursNotice = (dueDate.getTime() - createdAt.getTime()) / (1000 * 60 * 60);
+          
+          if (hoursNotice < 24) multiplier += 0.5;
+          else if (hoursNotice < 48) multiplier += 0.3;
+          else if (hoursNotice < 72) multiplier += 0.2;
+          else if (hoursNotice < 168) multiplier += 0.1;
+        }
+        
+        return multiplier;
+      };
+
+      // Helper: Get completion rate factor
+      const getCompletionRateFactor = (ontimeRate: number) => {
+        if (ontimeRate >= 90) return settings.ontime_rate_90_factor;
+        if (ontimeRate >= 80) return settings.ontime_rate_80_factor;
+        if (ontimeRate >= 70) return settings.ontime_rate_70_factor;
+        if (ontimeRate >= 60) return settings.ontime_rate_60_factor;
+        if (ontimeRate >= 50) return settings.ontime_rate_50_factor;
+        if (ontimeRate >= 25) return settings.ontime_rate_25_factor;
+        return settings.ontime_rate_below_25_factor;
+      };
+
+      // Get ALL tasks the user is assigned to WITH FULL SCORING FIELDS
       const { data: allProjectTasks } = await supabase
         .from("tasks")
-        .select("id, status, progress, priority, title, assignees, updated_at")
+        .select("id, status, progress, priority, title, assignees, updated_at, difficulty, due_date, created_at, has_third_party_dependency, dependency_status")
+        .neq("priority", "reminder")
         .or(`user_id.eq.${userId},assignees.cs.["${userEmail}"]`);
 
       const { data: allRoutineTasks } = await supabase
         .from("routine_tasks")
-        .select("id, status, progress, priority, title, assignees, updated_at")
+        .select("id, status, progress, priority, title, assignees, updated_at, difficulty, due_date, created_at, has_third_party_dependency, dependency_status")
+        .neq("priority", "reminder")
         .or(`user_id.eq.${userId},assignees.cs.["${userEmail}"]`);
 
       // MONTHLY ISOLATION:
@@ -228,22 +325,110 @@ const PerformanceDashboard = ({ userId, userName, showUserSelector, users, onUse
         ? Math.round(userRemarksCount / totalRemarksCount * 100)
         : 0;
 
-      const avgProgress = ((avgProjectProgress + avgRoutineProgress) / 2);
-      
-      // FIXED: Contribution-based scoring formula
-      let estimatedScore = 0;
+      // LIVE SCORING CALCULATION
+      let totalScore = 0;
+      let ontimeCount = 0;
+      let totalTasksWithContribution = 0;
+      const liveContributionDetails: any[] = [];
 
-      if (userRemarksCount > 0) {
-        // Primary factor: Contribution ratio (weight: 70%)
-        const contributionComponent = contributionRatio * 0.7;
-        // Secondary factor: Completion of contributed tasks (weight: 30%)
-        const progressComponent = avgProgress * 0.3;
+      // Process completed tasks for live scoring
+      for (const task of [...completedProjectTasksInMonth, ...routineTasksWithRemarksInMonth].filter(t => t.status === 'done')) {
+        const taskType = completedProjectTasksInMonth.includes(task) ? 'project' : 'routine';
         
-        estimatedScore = contributionComponent + progressComponent;
-      }
-      // NO remarks = NO score (matching actual engine behavior)
+        // Get all remarks for this task
+        let remarksQuery = supabase
+          .from("progress_remarks")
+          .select("user_id")
+          .eq("task_id", task.id)
+          .eq("task_type", taskType);
+        
+        // For routine tasks, filter by month
+        if (taskType === "routine") {
+          remarksQuery = remarksQuery
+            .gte("created_at", monthStart.toISOString())
+            .lte("created_at", monthEnd.toISOString());
+        }
+        
+        const { data: taskRemarks } = await remarksQuery;
+        const totalTaskRemarks = taskRemarks?.length || 0;
+        
+        if (totalTaskRemarks === 0) continue;
+        
+        // Count user's remarks on this task
+        const userTaskRemarks = taskRemarks?.filter(r => r.user_id === userId).length || 0;
+        if (userTaskRemarks === 0) continue;
+        
+        const contributionWeight = userTaskRemarks / totalTaskRemarks;
+        
+        // Calculate base points
+        const basePoints = getBasePoints(task.difficulty);
+        
+        // Check if task was completed on time
+        let isOverdue = false;
+        let timeMultiplier = 1.0;
+        let ontimeStatus = true;
+        
+        const hasApprovedDependency = task.has_third_party_dependency && task.dependency_status === 'approved';
+        
+        if (task.due_date && !hasApprovedDependency) {
+          const dueDate = new Date(task.due_date);
+          const completedDate = new Date(task.updated_at);
+          const diffHours = (dueDate.getTime() - completedDate.getTime()) / (1000 * 60 * 60);
+          const gracePeriodHours = getGracePeriodHours(task.difficulty);
 
-      estimatedScore = Math.max(0, Math.min(150, estimatedScore)); // Cap between 0-150%
+          if (diffHours >= gracePeriodHours) {
+            // Early completion
+            const daysEarly = Math.floor(diffHours / 24);
+            const earlyBonus = Math.min(0.35, daysEarly * 0.05);
+            timeMultiplier += earlyBonus;
+            ontimeStatus = true;
+          } else if (diffHours < -gracePeriodHours) {
+            // Late completion
+            isOverdue = true;
+            ontimeStatus = false;
+            const hoursLate = Math.abs(diffHours) - gracePeriodHours;
+            const latePenalty = Math.min(0.30, hoursLate * 0.005);
+            timeMultiplier -= latePenalty;
+          }
+        } else if (hasApprovedDependency) {
+          ontimeStatus = true;
+        }
+
+        // Calculate task multiplier
+        const taskMultiplier = calculateTaskMultiplier(task, isOverdue);
+        const finalTaskScore = basePoints * taskMultiplier * timeMultiplier;
+        const creditedScore = finalTaskScore * contributionWeight;
+
+        totalScore += creditedScore;
+        totalTasksWithContribution += contributionWeight;
+        
+        if (ontimeStatus) {
+          ontimeCount += contributionWeight;
+        }
+
+        liveContributionDetails.push({
+          task_id: task.id,
+          task_title: task.title,
+          task_type: taskType,
+          remarks_count: userTaskRemarks,
+          contribution_weight: contributionWeight,
+          credited_score: creditedScore,
+        });
+      }
+
+      // Calculate on-time rate
+      const ontimeRate = totalTasksWithContribution > 0 
+        ? (ontimeCount / totalTasksWithContribution) * 100 
+        : 100;
+
+      // Get completion rate factor
+      const completionRateFactor = getCompletionRateFactor(ontimeRate);
+
+      // Calculate raw score as percentage of monthly target
+      const rawScore = (totalScore / settings.monthly_target_points) * 100;
+
+      // Apply completion rate factor
+      const liveScore = Math.min(150, Math.max(0, rawScore * completionRateFactor));
 
       return {
         totalTasks: tasksWorkedOnInMonth.length,
@@ -258,8 +443,11 @@ const PerformanceDashboard = ({ userId, userName, showUserSelector, users, onUse
         userRemarksCount,
         totalRemarksCount: totalRemarksCount,
         contributionRatio,
-        estimatedScore,
-        contributionDetails,
+        liveScore,
+        ontimeRate,
+        completionRateFactor,
+        rawScore,
+        contributionDetails: liveContributionDetails,
         taskDetails: tasksWorkedOnInMonth.map(t => ({ 
           ...t, 
           type: projectTasksWithRemarksInMonth.includes(t) ? 'project' : 'routine' 
@@ -268,29 +456,6 @@ const PerformanceDashboard = ({ userId, userName, showUserSelector, users, onUse
     },
   });
 
-  const handleCalculatePerformance = async () => {
-    setIsCalculating(true);
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      
-      const response = await supabase.functions.invoke("calculate-performance", {
-        body: { year: selectedYear, month: selectedMonth, userId },
-        headers: {
-          Authorization: `Bearer ${session?.access_token}`,
-        },
-      });
-
-      if (response.error) throw response.error;
-
-      toast.success("Performance calculated successfully!");
-      refetch();
-    } catch (error: any) {
-      console.error("Error calculating performance:", error);
-      toast.error(error.message || "Failed to calculate performance");
-    } finally {
-      setIsCalculating(false);
-    }
-  };
 
   if (isLoading) {
     return (
@@ -372,26 +537,11 @@ const PerformanceDashboard = ({ userId, userName, showUserSelector, users, onUse
                   ))}
                 </SelectContent>
               </Select>
-            </div>
           </div>
-          {isAdmin && (
-            <Button onClick={handleCalculatePerformance} disabled={isCalculating}>
-              {isCalculating ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Calculating...
-                </>
-              ) : (
-                <>
-                  <Calculator className="mr-2 h-4 w-4" />
-                  Calculate Performance
-                </>
-              )}
-            </Button>
-          )}
         </div>
+      </div>
 
-        {/* No Activity State */}
+      {/* No Activity State */}
         {hasNoActivity && (
           <Card className="p-8 text-center border-2 border-dashed">
             <div className="text-6xl mb-4">📊</div>
@@ -637,7 +787,7 @@ const PerformanceDashboard = ({ userId, userName, showUserSelector, users, onUse
         </div>
 
         <Card className="p-6">
-          <h3 className="text-lg font-semibold mb-4">Estimated Allowance</h3>
+          <h3 className="text-lg font-semibold mb-4">Monthly Allowance</h3>
           {taskStats && (
             <div className="space-y-4">
               {taskStats.userRemarksCount === 0 && taskStats.totalTasks > 0 && (
@@ -652,33 +802,32 @@ const PerformanceDashboard = ({ userId, userName, showUserSelector, users, onUse
                 <span className="text-xl font-semibold">RM {baseAllowance.toFixed(2)}</span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-muted-foreground">Estimated Score</span>
+                <span className="text-muted-foreground">Performance Score</span>
                 <span className={`text-2xl font-bold ${
-                  taskStats.estimatedScore >= 100 ? "text-green-500" :
-                  taskStats.estimatedScore >= 75 ? "text-yellow-500" : "text-red-500"
+                  taskStats.liveScore >= 100 ? "text-green-500" :
+                  taskStats.liveScore >= 75 ? "text-yellow-500" : "text-red-500"
                 }`}>
-                  {taskStats.estimatedScore.toFixed(1)}%
+                  {taskStats.liveScore.toFixed(1)}%
                 </span>
               </div>
               <div className="flex justify-between items-center pt-4 border-t">
-                <span className="text-muted-foreground">Estimated Allowance</span>
+                <span className="text-muted-foreground">Monthly Allowance</span>
                 <span className="text-3xl font-bold text-green-500">
-                  RM {(baseAllowance * (taskStats.estimatedScore / 100)).toFixed(2)}
+                  RM {(baseAllowance * (taskStats.liveScore / 100)).toFixed(2)}
                 </span>
               </div>
-              <div className="pt-4 border-t text-center">
-                <p className="text-sm text-muted-foreground">
-                  This is an estimate based on contribution activity. Actual allowance will be calculated monthly.
-                </p>
+              <div className="pt-4 border-t">
+                <div className="grid grid-cols-2 gap-3 text-sm">
+                  <div>
+                    <span className="text-muted-foreground">On-Time Rate:</span>
+                    <span className="ml-2 font-semibold">{taskStats.ontimeRate?.toFixed(1)}%</span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">Rate Factor:</span>
+                    <span className="ml-2 font-semibold">{taskStats.completionRateFactor?.toFixed(2)}x</span>
+                  </div>
+                </div>
               </div>
-            </div>
-          )}
-          
-          {isAdmin && (
-            <div className="pt-4 border-t mt-4">
-              <p className="text-sm text-muted-foreground mb-4">
-                Click "Calculate Performance" to compute the official monthly score and allowance.
-              </p>
             </div>
           )}
         </Card>
@@ -787,32 +936,15 @@ const PerformanceDashboard = ({ userId, userName, showUserSelector, users, onUse
             </Select>
           </div>
         </div>
-        <div className="flex items-center gap-4">
-          {isAdmin && (
-            <Button onClick={handleCalculatePerformance} disabled={isCalculating} variant="outline">
-              {isCalculating ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Calculating...
-                </>
-              ) : (
-                <>
-                  <Calculator className="mr-2 h-4 w-4" />
-                  Recalculate
-                </>
-              )}
-            </Button>
-          )}
-          <div className="text-right">
+        <div className="text-right">
             <div className={`text-4xl font-bold ${scoreColor}`}>
               {currentPerformance.final_score.toFixed(1)}%
             </div>
             <p className="text-sm text-muted-foreground">Calculated Score</p>
           </div>
         </div>
-      </div>
 
-      {/* Scoring Guide Section */}
+        {/* Scoring Guide Section */}
       <Card className="border-2 border-primary/20 bg-gradient-to-br from-primary/5 to-transparent">
         <Collapsible open={isGuideOpen} onOpenChange={setIsGuideOpen}>
           <CollapsibleTrigger asChild>
