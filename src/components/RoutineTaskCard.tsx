@@ -7,6 +7,7 @@ import { formatTaskForClipboard, copyToClipboard } from "@/utils/clipboardFormat
 import { cn } from "@/lib/utils";
 import { ProgressUpdateDialog } from "./ProgressUpdateDialog";
 import { DueDateExtensionModal } from "./DueDateExtensionModal";
+import { DependencyRequestModal } from "./DependencyRequestModal";
 import { CompletedTaskSummaryDialog } from "./CompletedTaskSummaryDialog";
 import { CircularProgress } from "./ui/circular-progress";
 import { useState, useEffect } from "react";
@@ -71,6 +72,7 @@ const RoutineTaskCard = ({
   const [progressDialogOpen, setProgressDialogOpen] = useState(false);
   const [summaryDialogOpen, setSummaryDialogOpen] = useState(false);
   const [extensionModalOpen, setExtensionModalOpen] = useState(false);
+  const [dependencyModalOpen, setDependencyModalOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [latestRemark, setLatestRemark] = useState<{
     remark: string;
@@ -425,22 +427,6 @@ const RoutineTaskCard = ({
                 {completionTiming.isEarly ? "✅" : "⚠️"} {completionTiming.text}
               </Badge>
             )}
-            {timeUntilDue && status !== "done" && priority !== "reminder" && (
-              <Badge
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setExtensionModalOpen(true);
-                }}
-                className={cn(
-                  "text-xs cursor-pointer hover:opacity-80 transition-opacity",
-                  isUrgent && "animate-pulse bg-red-500/20 text-red-400"
-                )}
-                title="Click to request due date extension"
-              >
-                {isUrgent && <AlertCircle className="w-3 h-3 mr-1" />}
-                {timeUntilDue}
-              </Badge>
-            )}
             {potentialReward?.isShortNotice && priority !== "reminder" && (
               <Badge className="text-xs bg-orange-500/20 text-orange-400 animate-pulse">
                 ⚡ Short Notice!
@@ -467,27 +453,71 @@ const RoutineTaskCard = ({
         </p>
       )}
 
-      {/* Department */}
+      {/* Department & Action Badges */}
       <div className="flex items-center gap-2 mb-3 flex-wrap">
         {department && (
           <Badge className="bg-primary/20 text-primary text-xs">
             {department}
           </Badge>
         )}
+      </div>
+
+      {/* Due Date Badge - Always visible, clickable for extension requests */}
+      {dueDate && status !== "done" && priority !== "reminder" && (
+        <div className="mb-3">
+          <Badge
+            onClick={(e) => {
+              e.stopPropagation();
+              setExtensionModalOpen(true);
+            }}
+            className={cn(
+              "text-xs cursor-pointer hover:opacity-80 transition-opacity flex items-center gap-1.5 py-1.5 px-3",
+              timeUntilDue && isUrgent ? "animate-pulse bg-red-500/20 text-red-400 border-red-500/30" : "bg-muted/20 border-border/30"
+            )}
+            title="Click to request due date extension"
+          >
+            <Calendar className="w-3.5 h-3.5" />
+            <span>{format(new Date(dueDate), "MMM dd, h:mm a")}</span>
+            {timeUntilDue && (
+              <>
+                <span className="text-muted-foreground">•</span>
+                {isUrgent && <AlertCircle className="w-3 h-3" />}
+                <span className={isUrgent ? "font-semibold" : ""}>{timeUntilDue}</span>
+              </>
+            )}
+          </Badge>
+        </div>
+      )}
+
+      {/* Third-Party Dependency Section */}
+      <div className="mb-3 space-y-2">
+        {!hasDependency && status !== "done" && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={(e) => {
+              e.stopPropagation();
+              setDependencyModalOpen(true);
+            }}
+            className="w-full text-xs h-8 border-dashed hover:border-solid"
+          >
+            🔗 Request Third-Party Dependency
+          </Button>
+        )}
         
-        {/* Third-Party Dependency Badge */}
+        {/* Third-Party Dependency Status Badges */}
         {hasDependency && dependencyStatus === 'pending' && (
-          <Badge className="bg-yellow-500/20 text-yellow-400 text-xs">
+          <Badge className="bg-yellow-500/20 text-yellow-400 text-xs w-full justify-center py-1.5">
             🔗 Dependency Pending Approval
           </Badge>
         )}
         {hasDependency && dependencyStatus === 'approved' && dependencyName && (
-          <Badge className="bg-blue-500/20 text-blue-400 text-xs" title="Late penalty waived">
-            🔗 Waiting: {dependencyName}
+          <Badge className="bg-blue-500/20 text-blue-400 text-xs w-full justify-center py-1.5" title="Late penalty waived">
+            🔗 Waiting for: {dependencyName} ✓
           </Badge>
         )}
         {hasDependency && dependencyStatus === 'rejected' && (
-          <Badge className="bg-red-500/20 text-red-400 text-xs">
+          <Badge className="bg-red-500/20 text-red-400 text-xs w-full justify-center py-1.5">
             ❌ Dependency Rejected
           </Badge>
         )}
@@ -650,6 +680,14 @@ const RoutineTaskCard = ({
         taskType="routine"
         taskTitle={title}
         currentDueDate={dueDate}
+      />
+
+      <DependencyRequestModal
+        open={dependencyModalOpen}
+        onOpenChange={setDependencyModalOpen}
+        taskId={id}
+        taskType="routine"
+        taskTitle={title}
       />
 
       <CompletedTaskSummaryDialog

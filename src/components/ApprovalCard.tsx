@@ -39,6 +39,7 @@ const ApprovalCard = ({ approval, onApprove, onReject, onEdit }: ApprovalCardPro
   };
 
   const taskData = approval.requested_data || {};
+  const isDependencyRequest = taskData.dependency_request === true;
 
   return (
     <Card className="glass p-4 space-y-3">
@@ -47,13 +48,15 @@ const ApprovalCard = ({ approval, onApprove, onReject, onEdit }: ApprovalCardPro
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Badge className={getApprovalTypeColor(approval.approval_type)}>
-              {getApprovalTypeLabel(approval.approval_type)}
+              {isDependencyRequest ? "🔗 Dependency Request" : getApprovalTypeLabel(approval.approval_type)}
             </Badge>
             <Badge variant="outline" className="text-xs">
               {approval.task_type === 'project' ? 'Project' : 'Routine'}
             </Badge>
           </div>
-          <h3 className="font-semibold text-foreground">{taskData.title || "Untitled Task"}</h3>
+          <h3 className="font-semibold text-foreground">
+            {isDependencyRequest ? `Dependency: ${taskData.dependency_name}` : (taskData.title || "Untitled Task")}
+          </h3>
         </div>
         <Badge
           variant={approval.status === 'pending' ? 'default' : approval.status === 'approved' ? 'secondary' : 'destructive'}
@@ -64,29 +67,49 @@ const ApprovalCard = ({ approval, onApprove, onReject, onEdit }: ApprovalCardPro
 
       {/* Task Details */}
       <div className="space-y-2 text-sm">
-        {taskData.description && (
-          <p className="text-muted-foreground">{taskData.description}</p>
+        {isDependencyRequest ? (
+          <>
+            <div className="space-y-1">
+              <p className="text-muted-foreground">
+                <span className="font-medium">Third Party:</span> {taskData.dependency_name}
+              </p>
+              <p className="text-muted-foreground capitalize">
+                <span className="font-medium">Type:</span> {taskData.dependency_type}
+              </p>
+              {taskData.dependency_description && (
+                <p className="text-muted-foreground">
+                  <span className="font-medium">Description:</span> {taskData.dependency_description}
+                </p>
+              )}
+            </div>
+          </>
+        ) : (
+          <>
+            {taskData.description && (
+              <p className="text-muted-foreground">{taskData.description}</p>
+            )}
+            
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              {taskData.priority && (
+                <div className="flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" />
+                  <span className="capitalize">{taskData.priority} Priority</span>
+                </div>
+              )}
+              {taskData.due_date && (
+                <div className="flex items-center gap-1">
+                  <Calendar className="w-3 h-3" />
+                  <span>{format(new Date(taskData.due_date), "MMM dd, yyyy")}</span>
+                </div>
+              )}
+              {taskData.department && (
+                <div className="flex items-center gap-1">
+                  <span>🏯 {taskData.department}</span>
+                </div>
+              )}
+            </div>
+          </>
         )}
-        
-        <div className="grid grid-cols-2 gap-2 text-xs">
-          {taskData.priority && (
-            <div className="flex items-center gap-1">
-              <AlertCircle className="w-3 h-3" />
-              <span className="capitalize">{taskData.priority} Priority</span>
-            </div>
-          )}
-          {taskData.due_date && (
-            <div className="flex items-center gap-1">
-              <Calendar className="w-3 h-3" />
-              <span>{format(new Date(taskData.due_date), "MMM dd, yyyy")}</span>
-            </div>
-          )}
-          {taskData.department && (
-            <div className="flex items-center gap-1">
-              <span>🏯 {taskData.department}</span>
-            </div>
-          )}
-        </div>
 
         {/* Requester Info */}
         <div className="flex items-center gap-2 pt-2 border-t border-border/30">
