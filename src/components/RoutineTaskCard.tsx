@@ -260,6 +260,21 @@ const RoutineTaskCard = ({
     const hoursUntilDue = (due.getTime() - now.getTime()) / (1000 * 60 * 60);
     const daysUntilDue = hoursUntilDue / 24;
     const hoursNotice = (due.getTime() - created.getTime()) / (1000 * 60 * 60);
+    const isOverdue = hoursUntilDue < 0;
+
+    // Grace periods based on difficulty
+    const gracePeriodHours: Record<string, number> = {
+      easy: 2,
+      moderate: 6,
+      hard: 12,
+      very_hard: 24,
+    };
+    const graceHours = gracePeriodHours[difficulty] || 6;
+
+    // Calculate late penalty
+    const hoursOverdue = isOverdue ? Math.abs(hoursUntilDue) : 0;
+    const hoursAfterGrace = Math.max(0, hoursOverdue - graceHours);
+    const latePenalty = Math.min(30, hoursAfterGrace * 0.5);
     
     // Priority bonuses (additive formula)
     let priorityBonus = 0;
@@ -274,20 +289,24 @@ const RoutineTaskCard = ({
     else if (difficulty === "moderate") difficultyBonus = 20;
     else difficultyBonus = 0;
     
-    // Urgency bonus (short notice bonus)
+    // Urgency bonus (short notice bonus) - FORFEITED if overdue
     let urgencyBonus = 0;
-    if (hoursNotice < 24) urgencyBonus = 50;
-    else if (hoursNotice < 48) urgencyBonus = 30;
-    else if (hoursNotice < 72) urgencyBonus = 20;
-    else if (hoursNotice < 168) urgencyBonus = 10;
+    if (!isOverdue) {
+      if (hoursNotice < 24) urgencyBonus = 50;
+      else if (hoursNotice < 48) urgencyBonus = 30;
+      else if (hoursNotice < 72) urgencyBonus = 20;
+      else if (hoursNotice < 168) urgencyBonus = 10;
+    }
     
     // Early completion bonus tiers
     let earlyBonus = 0;
-    if (daysUntilDue >= 7) earlyBonus = 35;
-    else if (daysUntilDue >= 5) earlyBonus = 25;
-    else if (daysUntilDue >= 3) earlyBonus = 15;
-    else if (daysUntilDue >= 1) earlyBonus = 10;
-    else if (hoursUntilDue > 0) earlyBonus = 5;
+    if (!isOverdue && daysUntilDue > 0) {
+      if (daysUntilDue >= 7) earlyBonus = 35;
+      else if (daysUntilDue >= 5) earlyBonus = 25;
+      else if (daysUntilDue >= 3) earlyBonus = 15;
+      else if (daysUntilDue >= 1) earlyBonus = 10;
+      else if (hoursUntilDue > 0) earlyBonus = 5;
+    }
     
     // Total multiplier = 1.0 + all bonuses
     const totalMultiplier = 1.0 + (priorityBonus + difficultyBonus + urgencyBonus) / 100;
@@ -298,10 +317,16 @@ const RoutineTaskCard = ({
       difficultyBonus,
       urgencyBonus,
       earlyBonus,
-      totalMultiplier,
-      potentialBonus,
+      totalMultiplier: totalMultiplier.toFixed(2),
+      potentialBonus: potentialBonus.toFixed(0),
       daysUntilDue: Math.floor(daysUntilDue),
-      isOverdue: hoursUntilDue < 0,
+      hoursUntilDue: hoursUntilDue.toFixed(1),
+      isOverdue,
+      graceHours,
+      hoursOverdue: hoursOverdue.toFixed(1),
+      hoursAfterGrace: hoursAfterGrace.toFixed(1),
+      latePenalty: latePenalty.toFixed(1),
+      urgencyBonusForfeited: isOverdue && hoursNotice < 168,
       isShortNotice: hoursNotice < 72
     };
   };
@@ -533,13 +558,13 @@ const RoutineTaskCard = ({
             {potentialReward && !potentialReward.isOverdue ? (
               <div className="space-y-1 text-sm">
                 <p className="font-semibold text-green-400">🎯 Potential Rewards</p>
-                <p>Complete now: <span className="font-bold text-green-300">+{potentialReward.potentialBonus.toFixed(0)}%</span> bonus</p>
+                <p>Complete now: <span className="font-bold text-green-300">+{potentialReward.potentialBonus}%</span> bonus</p>
                 <div className="text-xs text-muted-foreground space-y-0.5">
                   <p>• Priority: +{potentialReward.priorityBonus}%</p>
                   <p>• Difficulty: +{potentialReward.difficultyBonus}%</p>
                   <p>• Urgency: +{potentialReward.urgencyBonus}%</p>
                   <p>• Early ({potentialReward.daysUntilDue}d): +{potentialReward.earlyBonus}%</p>
-                  <p className="pt-1 border-t border-border/30">Total Multiplier: <span className="font-bold">{potentialReward.totalMultiplier.toFixed(2)}x</span></p>
+                  <p className="pt-1 border-t border-border/30">Total Multiplier: <span className="font-bold">{potentialReward.totalMultiplier}x</span></p>
                 </div>
               </div>
             ) : potentialReward?.isOverdue ? (
