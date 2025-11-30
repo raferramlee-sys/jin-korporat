@@ -2,8 +2,9 @@ import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "./ui/dialog";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { supabase } from "@/integrations/supabase/client";
-import { format, differenceInHours } from "date-fns";
+import { format, differenceInHours, startOfMonth, endOfMonth } from "date-fns";
 import { Calendar, Image as ImageIcon, Edit3 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -59,6 +60,10 @@ export const CompletedTaskSummaryDialog = ({
   const [completionImage, setCompletionImage] = useState<string | null>(null);
   const [contributorScores, setContributorScores] = useState<ContributorScore[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [selectedMonth, setSelectedMonth] = useState<string>(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  });
   const [taskScore, setTaskScore] = useState({
     basePoints: 0,
     priorityBonus: 0,
@@ -92,7 +97,7 @@ export const CompletedTaskSummaryDialog = ({
       fetchRemarks();
       calculateTaskScore();
     }
-  }, [open, taskId]);
+  }, [open, taskId, selectedMonth]);
 
   // Recalculate contributor scores when finalScore is ready
   useEffect(() => {
@@ -102,11 +107,18 @@ export const CompletedTaskSummaryDialog = ({
   }, [taskScore.finalScore, remarks.length]);
 
   const fetchRemarks = async () => {
+    // Parse selected month to get date range
+    const [year, month] = selectedMonth.split('-').map(Number);
+    const monthStart = startOfMonth(new Date(year, month - 1));
+    const monthEnd = endOfMonth(new Date(year, month - 1));
+
     const { data, error } = await supabase
       .from("progress_remarks")
       .select("*")
       .eq("task_id", taskId)
       .eq("task_type", taskType)
+      .gte("created_at", monthStart.toISOString())
+      .lte("created_at", monthEnd.toISOString())
       .order("created_at", { ascending: true });
 
     if (!error && data) {
@@ -305,9 +317,30 @@ export const CompletedTaskSummaryDialog = ({
           <DialogTitle className="text-xl">✅ Completed Task Summary</DialogTitle>
         </DialogHeader>
 
-        {/* Admin Edit Button */}
-        {isAdmin && (
-          <div className="flex justify-end mb-4">
+        {/* Admin Edit Button & Month Selector */}
+        <div className="flex items-center justify-between mb-4 gap-4">
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground">View contributions for:</span>
+            <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {Array.from({ length: 12 }, (_, i) => {
+                  const date = new Date();
+                  date.setMonth(date.getMonth() - i);
+                  const value = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+                  const label = format(date, "MMMM yyyy");
+                  return (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  );
+                })}
+              </SelectContent>
+            </Select>
+          </div>
+          {isAdmin && (
             <Button
               variant="outline"
               size="sm"
@@ -323,8 +356,8 @@ export const CompletedTaskSummaryDialog = ({
               <Edit3 className="w-4 h-4 mr-2" />
               Edit Task
             </Button>
-          </div>
-        )}
+          )}
+        </div>
 
         <div className="space-y-6">
           {/* Task Summary */}
@@ -398,30 +431,36 @@ export const CompletedTaskSummaryDialog = ({
             <h4 className="font-semibold text-base flex items-center gap-2">
               💬 Contribution History
               <Badge variant="secondary" className="text-xs">
-                {remarks.length} updates
+                {remarks.length} updates in {format(new Date(selectedMonth + '-01'), "MMM yyyy")}
               </Badge>
             </h4>
             <div className="space-y-2 max-h-[300px] overflow-y-auto">
-              {remarks.map((remark, index) => (
-                <div key={remark.id} className="glass p-3 rounded-lg space-y-2">
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span className="font-medium">#{index + 1} - {remark.user_name}</span>
-                    <span>{format(new Date(remark.created_at), "MMM dd, hh:mm a")}</span>
-                  </div>
-                  <p className="text-sm">{remark.remark}</p>
-                  <div className="flex items-center justify-between">
-                    <Badge variant="outline" className="text-xs">
-                      Progress: {remark.progress_value}%
-                    </Badge>
-                    {remark.image_url && (
-                      <Badge variant="secondary" className="text-xs">
-                        <ImageIcon className="w-3 h-3 mr-1" />
-                        Image attached
-                      </Badge>
-                    )}
-                  </div>
+              {remarks.length === 0 ? (
+                <div className="glass p-4 rounded-lg text-center text-muted-foreground">
+                  No contributions recorded for {format(new Date(selectedMonth + '-01'), "MMMM yyyy")}
                 </div>
-              ))}
+              ) : (
+                remarks.map((remark, index) => (
+                  <div key={remark.id} className="glass p-3 rounded-lg space-y-2">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span className="font-medium">#{index + 1} - {remark.user_name}</span>
+                      <span>{format(new Date(remark.created_at), "MMM dd, hh:mm a")}</span>
+                    </div>
+                    <p className="text-sm">{remark.remark}</p>
+                    <div className="flex items-center justify-between">
+                      <Badge variant="outline" className="text-xs">
+                        Progress: {remark.progress_value}%
+                      </Badge>
+                      {remark.image_url && (
+                        <Badge variant="secondary" className="text-xs">
+                          <ImageIcon className="w-3 h-3 mr-1" />
+                          Image attached
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
 
@@ -475,36 +514,44 @@ export const CompletedTaskSummaryDialog = ({
 
             {/* Per-Contributor Breakdown */}
             <div className="glass p-4 rounded-lg">
-              <div className="text-sm font-semibold mb-3">Contributor Credits:</div>
+              <div className="text-sm font-semibold mb-3">
+                Contributor Credits - {format(new Date(selectedMonth + '-01'), "MMMM yyyy")}
+              </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="border-b border-border">
-                    <tr className="text-muted-foreground">
-                      <th className="text-left py-2">Contributor</th>
-                      <th className="text-center py-2">Remarks</th>
-                      <th className="text-center py-2">Weight</th>
-                      <th className="text-right py-2">Credited Score</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {contributorScores.map((contributor) => (
-                      <tr key={contributor.userId}>
-                        <td className="py-2">{contributor.userName}</td>
-                        <td className="text-center py-2">{contributor.remarksCount}</td>
-                        <td className="text-center py-2">{contributor.weight}%</td>
-                        <td className="text-right py-2 font-semibold text-primary">
-                          {contributor.creditedScore} pts
-                        </td>
+                {contributorScores.length === 0 ? (
+                  <div className="text-center text-sm text-muted-foreground py-4">
+                    No contributions in {format(new Date(selectedMonth + '-01'), "MMMM yyyy")}
+                  </div>
+                ) : (
+                  <table className="w-full text-sm">
+                    <thead className="border-b border-border">
+                      <tr className="text-muted-foreground">
+                        <th className="text-left py-2">Contributor</th>
+                        <th className="text-center py-2">Remarks</th>
+                        <th className="text-center py-2">Weight</th>
+                        <th className="text-right py-2">Credited Score</th>
                       </tr>
-                    ))}
-                    <tr className="font-bold border-t-2 border-primary/30">
-                      <td className="py-2">Total</td>
-                      <td className="text-center py-2">{remarks.length}</td>
-                      <td className="text-center py-2">100%</td>
-                      <td className="text-right py-2 text-primary">{taskScore.finalScore} pts</td>
-                    </tr>
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {contributorScores.map((contributor) => (
+                        <tr key={contributor.userId}>
+                          <td className="py-2">{contributor.userName}</td>
+                          <td className="text-center py-2">{contributor.remarksCount}</td>
+                          <td className="text-center py-2">{contributor.weight}%</td>
+                          <td className="text-right py-2 font-semibold text-primary">
+                            {contributor.creditedScore} pts
+                          </td>
+                        </tr>
+                      ))}
+                      <tr className="font-bold border-t-2 border-primary/30">
+                        <td className="py-2">Total</td>
+                        <td className="text-center py-2">{remarks.length}</td>
+                        <td className="text-center py-2">100%</td>
+                        <td className="text-right py-2 text-primary">{taskScore.finalScore} pts</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                )}
               </div>
             </div>
           </div>
