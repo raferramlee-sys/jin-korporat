@@ -117,14 +117,45 @@ export const useUsers = () => {
 
       // Update base_allowance if provided
       if (base_allowance !== undefined) {
-        const { error: settingsError } = await supabase
+        console.log('Saving base_allowance:', base_allowance, 'for user:', userId);
+        
+        // First check if record exists
+        const { data: existingSettings } = await supabase
           .from("user_performance_settings")
-          .upsert({
-            user_id: userId,
-            base_allowance: base_allowance,
-          }, { onConflict: 'user_id' });
+          .select("id")
+          .eq("user_id", userId)
+          .maybeSingle();
 
-        if (settingsError) throw settingsError;
+        if (existingSettings) {
+          // UPDATE existing record
+          const { error: settingsError } = await supabase
+            .from("user_performance_settings")
+            .update({ 
+              base_allowance: base_allowance,
+              updated_at: new Date().toISOString()
+            })
+            .eq("user_id", userId);
+          
+          if (settingsError) {
+            console.error('Error updating base_allowance:', settingsError);
+            throw settingsError;
+          }
+          console.log('Successfully updated base_allowance');
+        } else {
+          // INSERT new record
+          const { error: settingsError } = await supabase
+            .from("user_performance_settings")
+            .insert({ 
+              user_id: userId, 
+              base_allowance: base_allowance 
+            });
+          
+          if (settingsError) {
+            console.error('Error inserting base_allowance:', settingsError);
+            throw settingsError;
+          }
+          console.log('Successfully inserted base_allowance');
+        }
       }
 
       toast({
