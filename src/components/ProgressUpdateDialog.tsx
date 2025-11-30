@@ -20,7 +20,7 @@ interface ProgressUpdateDialogProps {
   onSubmit: (progress: number) => Promise<void>;
   taskTitle: string;
   taskDescription?: string;
-  taskPriority?: "high" | "medium" | "low";
+  taskPriority?: "high" | "medium" | "low" | "reminder";
   taskDepartment?: string;
   requiresCompletionApproval?: boolean;
 }

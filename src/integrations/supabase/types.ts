@@ -1113,7 +1113,7 @@ export type Database = {
         | "yearly"
         | "quarterly"
       task_difficulty: "easy" | "moderate" | "hard" | "very_hard"
-      task_priority: "high" | "medium" | "low"
+      task_priority: "high" | "medium" | "low" | "reminder"
       task_status: "todo" | "in_progress" | "done"
     }
     CompositeTypes: {
@@ -1260,7 +1260,7 @@ export const Constants = {
         "quarterly",
       ],
       task_difficulty: ["easy", "moderate", "hard", "very_hard"],
-      task_priority: ["high", "medium", "low"],
+      task_priority: ["high", "medium", "low", "reminder"],
       task_status: ["todo", "in_progress", "done"],
     },
   },

@@ -359,6 +359,7 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
                   <SelectItem value="low">Low</SelectItem>
                   <SelectItem value="medium">Medium</SelectItem>
                   <SelectItem value="high">High</SelectItem>
+                  <SelectItem value="reminder">📝 Reminder</SelectItem>
                 </SelectContent>
               </Select>
             </div>
