@@ -59,7 +59,8 @@ serve(async (req) => {
       userEmail = userProfile?.email || null;
     }
 
-    // Fetch completed project tasks for the period (exclude reminders)
+    // HYBRID MODEL: Fetch completed project tasks by COMPLETION DATE in target month (exclude reminders)
+    // For project tasks, we credit ALL contributions in the month the project completes
     let projectQuery = supabase
       .from("tasks")
       .select("id, title, user_id, assignees, priority, difficulty, status, due_date, created_at, updated_at, department, has_third_party_dependency, dependency_status")
@@ -74,6 +75,8 @@ serve(async (req) => {
 
     const { data: projectTasks, error: projectError } = await projectQuery;
     if (projectError) throw projectError;
+    
+    console.log(`Project tasks completed in ${year}/${month}: ${projectTasks?.length || 0}`);
 
     // Fetch completed routine tasks for the period (exclude reminders)
     let routineQuery = supabase
@@ -176,12 +179,23 @@ serve(async (req) => {
           continue;
         }
 
-        // Get all remarks for this task
-        const { data: remarks } = await supabase
+        // HYBRID MODEL: 
+        // For PROJECT tasks: Fetch ALL remarks regardless of when they were made
+        // For ROUTINE tasks: Fetch remarks from the target month only
+        let remarksQuery = supabase
           .from("progress_remarks")
           .select("user_id")
           .eq("task_id", task.id)
           .eq("task_type", taskType);
+        
+        // Filter remarks by month ONLY for routine tasks
+        if (taskType === "routine") {
+          remarksQuery = remarksQuery
+            .gte("created_at", startDate.toISOString())
+            .lte("created_at", endDate.toISOString());
+        }
+        
+        const { data: remarks } = await remarksQuery;
 
         const totalRemarks = remarks?.length || 0;
         
@@ -344,11 +358,13 @@ serve(async (req) => {
         },
       });
 
-      // Store contribution scores
+      // Store contribution scores with year/month tracking
       if (scoreData.contributions.length > 0) {
         await supabase.from("task_contribution_scores").insert(
           scoreData.contributions.map((c: any) => ({
             ...c,
+            year,
+            month,
             calculated_at: new Date().toISOString(),
           }))
         );
