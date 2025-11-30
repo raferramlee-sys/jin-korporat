@@ -788,10 +788,12 @@ export type Database = {
           created_at: string | null
           credited_score: number | null
           id: string
+          month: number | null
           remarks_count: number | null
           task_id: string
           task_type: string
           user_id: string
+          year: number | null
         }
         Insert: {
           calculated_at?: string | null
@@ -799,10 +801,12 @@ export type Database = {
           created_at?: string | null
           credited_score?: number | null
           id?: string
+          month?: number | null
           remarks_count?: number | null
           task_id: string
           task_type: string
           user_id: string
+          year?: number | null
         }
         Update: {
           calculated_at?: string | null
@@ -810,10 +814,12 @@ export type Database = {
           created_at?: string | null
           credited_score?: number | null
           id?: string
+          month?: number | null
           remarks_count?: number | null
           task_id?: string
           task_type?: string
           user_id?: string
+          year?: number | null
         }
         Relationships: []
       }

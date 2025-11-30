@@ -107,19 +107,27 @@ export const CompletedTaskSummaryDialog = ({
   }, [taskScore.finalScore, remarks.length]);
 
   const fetchRemarks = async () => {
-    // Parse selected month to get date range
-    const [year, month] = selectedMonth.split('-').map(Number);
-    const monthStart = startOfMonth(new Date(year, month - 1));
-    const monthEnd = endOfMonth(new Date(year, month - 1));
-
-    const { data, error } = await supabase
+    // HYBRID MODEL:
+    // For PROJECT tasks: Show ALL remarks (credited at completion)
+    // For ROUTINE tasks: Show remarks from selected month only
+    let remarksQuery = supabase
       .from("progress_remarks")
       .select("*")
       .eq("task_id", taskId)
-      .eq("task_type", taskType)
-      .gte("created_at", monthStart.toISOString())
-      .lte("created_at", monthEnd.toISOString())
-      .order("created_at", { ascending: true });
+      .eq("task_type", taskType);
+    
+    // Only filter by month for routine tasks
+    if (taskType === "routine") {
+      const [year, month] = selectedMonth.split('-').map(Number);
+      const monthStart = startOfMonth(new Date(year, month - 1));
+      const monthEnd = endOfMonth(new Date(year, month - 1));
+      
+      remarksQuery = remarksQuery
+        .gte("created_at", monthStart.toISOString())
+        .lte("created_at", monthEnd.toISOString());
+    }
+    
+    const { data, error } = await remarksQuery.order("created_at", { ascending: true });
 
     if (!error && data) {
       const remarksWithUsers = await Promise.all(
@@ -319,27 +327,33 @@ export const CompletedTaskSummaryDialog = ({
 
         {/* Admin Edit Button & Month Selector */}
         <div className="flex items-center justify-between mb-4 gap-4">
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-muted-foreground">View contributions for:</span>
-            <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Array.from({ length: 12 }, (_, i) => {
-                  const date = new Date();
-                  date.setMonth(date.getMonth() - i);
-                  const value = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-                  const label = format(date, "MMMM yyyy");
-                  return (
-                    <SelectItem key={value} value={value}>
-                      {label}
-                    </SelectItem>
-                  );
-                })}
-              </SelectContent>
-            </Select>
-          </div>
+          {taskType === "routine" ? (
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-muted-foreground">View contributions for:</span>
+              <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Array.from({ length: 12 }, (_, i) => {
+                    const date = new Date();
+                    date.setMonth(date.getMonth() - i);
+                    const value = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+                    const label = format(date, "MMMM yyyy");
+                    return (
+                      <SelectItem key={value} value={value}>
+                        {label}
+                      </SelectItem>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : (
+            <div className="text-sm text-muted-foreground">
+              📊 Project Task - Showing all contributions (credited at completion)
+            </div>
+          )}
           {isAdmin && (
             <Button
               variant="outline"
@@ -431,13 +445,15 @@ export const CompletedTaskSummaryDialog = ({
             <h4 className="font-semibold text-base flex items-center gap-2">
               💬 Contribution History
               <Badge variant="secondary" className="text-xs">
-                {remarks.length} updates in {format(new Date(selectedMonth + '-01'), "MMM yyyy")}
+                {remarks.length} {taskType === "project" ? "total updates" : `updates in ${format(new Date(selectedMonth + '-01'), "MMM yyyy")}`}
               </Badge>
             </h4>
             <div className="space-y-2 max-h-[300px] overflow-y-auto">
               {remarks.length === 0 ? (
                 <div className="glass p-4 rounded-lg text-center text-muted-foreground">
-                  No contributions recorded for {format(new Date(selectedMonth + '-01'), "MMMM yyyy")}
+                  {taskType === "project" 
+                    ? "No contributions recorded for this project" 
+                    : `No contributions recorded for ${format(new Date(selectedMonth + '-01'), "MMMM yyyy")}`}
                 </div>
               ) : (
                 remarks.map((remark, index) => (
