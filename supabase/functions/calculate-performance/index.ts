@@ -59,11 +59,12 @@ serve(async (req) => {
       userEmail = userProfile?.email || null;
     }
 
-    // Fetch completed project tasks for the period
+    // Fetch completed project tasks for the period (exclude reminders)
     let projectQuery = supabase
       .from("tasks")
-      .select("id, title, user_id, assignees, priority, status, due_date, created_at, updated_at, department")
+      .select("id, title, user_id, assignees, priority, difficulty, status, due_date, created_at, updated_at, department")
       .eq("status", "done")
+      .neq("priority", "reminder")
       .gte("updated_at", startDate.toISOString())
       .lte("updated_at", endDate.toISOString());
 
@@ -74,11 +75,12 @@ serve(async (req) => {
     const { data: projectTasks, error: projectError } = await projectQuery;
     if (projectError) throw projectError;
 
-    // Fetch completed routine tasks for the period
+    // Fetch completed routine tasks for the period (exclude reminders)
     let routineQuery = supabase
       .from("routine_tasks")
-      .select("id, title, user_id, assignees, priority, status, due_date, created_at, updated_at, department")
+      .select("id, title, user_id, assignees, priority, difficulty, status, due_date, created_at, updated_at, department")
       .eq("status", "done")
+      .neq("priority", "reminder")
       .gte("updated_at", startDate.toISOString())
       .lte("updated_at", endDate.toISOString());
 
@@ -89,30 +91,91 @@ serve(async (req) => {
     const { data: routineTasks, error: routineError } = await routineQuery;
     if (routineError) throw routineError;
 
-    console.log(`Found ${projectTasks?.length || 0} project tasks and ${routineTasks?.length || 0} routine tasks`);
+    console.log(`Found ${projectTasks?.length || 0} project tasks and ${routineTasks?.length || 0} routine tasks (reminders excluded)`);
 
     // Process tasks and calculate contributions
     const userScores: Record<string, any> = {};
 
-    // Helper function to get priority multiplier based on task type and settings
-    const getPriorityMultiplier = (taskType: string, priority: string, settings: any) => {
-      const prefix = taskType === 'routine' ? 'routine_' : 'project_';
-      
-      switch(priority) {
-        case 'low': 
-          return settings?.[`${prefix}low_priority_multiplier`] || 1.0;
-        case 'medium': 
-          return settings?.[`${prefix}medium_priority_multiplier`] || 1.25;
-        case 'high': 
-          return settings?.[`${prefix}high_priority_multiplier`] || 1.5;
+    // Helper function to get base points based on difficulty
+    const getBasePoints = (difficulty: string, settings: any) => {
+      switch(difficulty) {
+        case 'easy': 
+          return settings?.easy_base_points || 5;
+        case 'moderate': 
+          return settings?.moderate_base_points || 10;
+        case 'hard': 
+          return settings?.hard_base_points || 15;
+        case 'very_hard': 
+          return settings?.very_hard_base_points || 20;
         default: 
-          return 1.0;
+          return 10;
       }
+    };
+
+    // Helper function to get grace period hours based on difficulty
+    const getGracePeriodHours = (difficulty: string, settings: any) => {
+      switch(difficulty) {
+        case 'easy': 
+          return settings?.easy_grace_hours || 2;
+        case 'moderate': 
+          return settings?.moderate_grace_hours || 6;
+        case 'hard': 
+          return settings?.hard_grace_hours || 12;
+        case 'very_hard': 
+          return settings?.very_hard_grace_hours || 24;
+        default: 
+          return 6;
+      }
+    };
+
+    // Helper function to calculate task multiplier with additive bonuses
+    const calculateTaskMultiplier = (task: any, settings: any, isOverdue: boolean) => {
+      let multiplier = 1.0;
+      
+      // Priority bonus (additive)
+      if (task.priority === 'high') multiplier += 0.5;
+      else if (task.priority === 'medium') multiplier += 0.25;
+      
+      // Difficulty bonus (additive)
+      if (task.difficulty === 'very_hard') multiplier += 0.6;
+      else if (task.difficulty === 'hard') multiplier += 0.4;
+      else if (task.difficulty === 'moderate') multiplier += 0.2;
+      
+      // Urgency bonus (only if NOT overdue)
+      if (task.due_date && !isOverdue && task.created_at) {
+        const dueDate = new Date(task.due_date);
+        const createdAt = new Date(task.created_at);
+        const hoursNotice = (dueDate.getTime() - createdAt.getTime()) / (1000 * 60 * 60);
+        
+        if (hoursNotice < 24) multiplier += 0.5;
+        else if (hoursNotice < 48) multiplier += 0.3;
+        else if (hoursNotice < 72) multiplier += 0.2;
+        else if (hoursNotice < 168) multiplier += 0.1; // 7 days
+      }
+      
+      return multiplier;
+    };
+
+    // Helper function to get completion rate factor
+    const getCompletionRateFactor = (ontimeRate: number, settings: any) => {
+      if (ontimeRate >= 90) return settings?.ontime_rate_90_factor || 1.0;
+      if (ontimeRate >= 80) return settings?.ontime_rate_80_factor || 0.9;
+      if (ontimeRate >= 70) return settings?.ontime_rate_70_factor || 0.8;
+      if (ontimeRate >= 60) return settings?.ontime_rate_60_factor || 0.7;
+      if (ontimeRate >= 50) return settings?.ontime_rate_50_factor || 0.6;
+      if (ontimeRate >= 25) return settings?.ontime_rate_25_factor || 0.35;
+      return settings?.ontime_rate_below_25_factor || 0.25;
     };
 
     // Helper function to process tasks
     const processTasks = async (tasks: any[], taskType: string) => {
       for (const task of tasks) {
+        // Skip reminder tasks (should already be filtered in query but double-check)
+        if (task.priority === 'reminder') {
+          console.log(`Task ${task.id} is a reminder - skipping performance scoring`);
+          continue;
+        }
+
         // Get all remarks for this task
         const { data: remarks } = await supabase
           .from("progress_remarks")
@@ -134,34 +197,47 @@ serve(async (req) => {
           remarksPerUser[remark.user_id] = (remarksPerUser[remark.user_id] || 0) + 1;
         });
 
-        // Get settings for task creator/assignees to determine multiplier
+        // Get settings for task to determine multipliers
         const { data: taskUserSettings } = await supabase.rpc("get_final_performance_settings", {
           p_user_id: task.user_id,
         });
 
-        // Calculate base score for this task using task-type-specific multiplier
-        const priorityMultiplier = getPriorityMultiplier(taskType, task.priority, taskUserSettings);
-        const baseTaskScore = 10 * priorityMultiplier; // Base 10 points per task
-
-        // Calculate early/late bonus/penalty
+        // Calculate base score for this task using difficulty-based points
+        const basePoints = getBasePoints(task.difficulty, taskUserSettings);
+        
+        // Check if task was completed on time
+        let isOverdue = false;
         let timeMultiplier = 1.0;
+        let ontimeStatus = true;
+        
         if (task.due_date) {
           const dueDate = new Date(task.due_date);
           const completedDate = new Date(task.updated_at);
           const diffHours = (dueDate.getTime() - completedDate.getTime()) / (1000 * 60 * 60);
+          const gracePeriodHours = getGracePeriodHours(task.difficulty, taskUserSettings);
 
-          if (diffHours > 12) { // Completed early (with grace period)
+          if (diffHours >= gracePeriodHours) { 
+            // Completed early (beyond grace period)
             const daysEarly = Math.floor(diffHours / 24);
             const earlyBonus = Math.min(0.35, daysEarly * 0.05); // 5% per day early, max 35%
             timeMultiplier += earlyBonus;
-          } else if (diffHours < -12) { // Completed late (after grace period)
-            const hoursLate = Math.abs(diffHours) - 12;
+            ontimeStatus = true;
+          } else if (diffHours < -gracePeriodHours) { 
+            // Completed late (after grace period)
+            isOverdue = true;
+            ontimeStatus = false;
+            const hoursLate = Math.abs(diffHours) - gracePeriodHours;
             const latePenalty = Math.min(0.30, hoursLate * 0.005); // 0.5% per hour late, max 30%
             timeMultiplier -= latePenalty;
+          } else {
+            // Within grace period
+            ontimeStatus = true;
           }
         }
 
-        const finalTaskScore = baseTaskScore * timeMultiplier;
+        // Calculate task multiplier (urgency bonus forfeited if overdue)
+        const taskMultiplier = calculateTaskMultiplier(task, taskUserSettings, isOverdue);
+        const finalTaskScore = basePoints * taskMultiplier * timeMultiplier;
 
         // Distribute score based on contribution
         for (const [contributorId, remarkCount] of Object.entries(remarksPerUser)) {
@@ -177,11 +253,18 @@ serve(async (req) => {
               routineExpected: 0,
               projectCompleted: 0,
               projectTotal: 0,
+              ontimeCount: 0,
+              totalTasksWithRemarks: 0,
               contributions: [],
             };
           }
 
           userScores[contributorId].totalScore += creditedScore;
+          userScores[contributorId].totalTasksWithRemarks += contributionWeight;
+          
+          if (ontimeStatus) {
+            userScores[contributorId].ontimeCount += contributionWeight;
+          }
           
           if (taskType === "routine") {
             userScores[contributorId].routineCompleted += contributionWeight;
@@ -213,17 +296,21 @@ serve(async (req) => {
       });
 
       const baseAllowance = settings?.base_allowance || 500;
-      const routineWeight = settings?.routine_weight || 0.6;
-      const projectWeight = settings?.project_weight || 0.4;
+      const monthlyTargetPoints = settings?.monthly_target_points || 200;
 
-      // Calculate weighted score
-      const routineScore = scoreData.routineCompleted > 0 ? 
-        (scoreData.routineCompleted / (scoreData.routineExpected || scoreData.routineCompleted)) * 100 : 0;
-      const projectScore = scoreData.projectCompleted > 0 ?
-        (scoreData.totalScore / ((scoreData.projectCompleted || 1) * 10)) * 100 : 0;
+      // Calculate on-time rate
+      const ontimeRate = scoreData.totalTasksWithRemarks > 0 
+        ? (scoreData.ontimeCount / scoreData.totalTasksWithRemarks) * 100 
+        : 100;
 
-      const baseScore = (routineScore * routineWeight) + (projectScore * projectWeight);
-      const finalScore = Math.min(150, Math.max(0, baseScore)); // Cap at 150%, min 0%
+      // Get completion rate factor
+      const completionRateFactor = getCompletionRateFactor(ontimeRate, settings);
+
+      // Calculate raw score as percentage of monthly target
+      const rawScore = (scoreData.totalScore / monthlyTargetPoints) * 100;
+
+      // Apply completion rate factor
+      const finalScore = Math.min(150, Math.max(0, rawScore * completionRateFactor)); // Cap at 150%, min 0%
       const allowanceEarned = baseAllowance * (finalScore / 100);
 
       // Store monthly performance
@@ -235,15 +322,18 @@ serve(async (req) => {
         routine_expected: scoreData.routineExpected || Math.round(scoreData.routineCompleted),
         project_completed: Math.round(scoreData.projectCompleted),
         project_total: (projectTasks?.length || 0),
-        base_score: baseScore,
+        base_score: rawScore,
         final_score: finalScore,
         base_allowance: baseAllowance,
         allowance_earned: allowanceEarned,
-        routine_base_score: routineScore,
-        project_weighted_score: projectScore,
+        routine_base_score: 0, // Not used in new scoring system
+        project_weighted_score: 0, // Not used in new scoring system
         breakdown: {
           contributions: scoreData.contributions.length,
           totalRemarks: scoreData.contributions.reduce((sum: number, c: any) => sum + c.remarks_count, 0),
+          ontimeRate: Math.round(ontimeRate * 100) / 100,
+          completionRateFactor,
+          rawScore: Math.round(rawScore * 100) / 100,
         },
       });
 

@@ -49,7 +49,7 @@ export const FloatingNotificationBell = () => {
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
         <button
-          className="fixed left-4 bottom-20 z-50 glass p-3 rounded-full hover:bg-card/80 transition-all shadow-glow relative"
+          className="fixed right-4 top-4 z-[60] glass p-3 rounded-full hover:bg-card/80 transition-all shadow-glow relative"
           title="Notifications"
         >
           <Bell className="w-5 h-5 text-foreground" />
@@ -61,8 +61,8 @@ export const FloatingNotificationBell = () => {
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        align="start"
-        side="top"
+        align="end"
+        side="bottom"
         className="w-80 glass backdrop-blur-xl border-border/50 shadow-glow"
       >
         <div className="flex items-center justify-between p-4 border-b border-border/50">

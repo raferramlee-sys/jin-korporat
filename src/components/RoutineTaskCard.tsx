@@ -17,7 +17,7 @@ interface RoutineTaskCardProps {
   id: string;
   title: string;
   description?: string;
-  priority?: "high" | "medium" | "low";
+  priority?: "high" | "medium" | "low" | "reminder";
   difficulty?: "easy" | "moderate" | "hard" | "very_hard";
   status?: string;
   cycleType: "daily" | "weekly" | "monthly" | "yearly";
@@ -139,12 +139,14 @@ const RoutineTaskCard = ({
     high: "border-red-500/50 bg-red-500/10",
     medium: "border-yellow-500/50 bg-yellow-500/10",
     low: "border-green-500/50 bg-green-500/10",
+    reminder: "border-gray-500/50 bg-gray-500/10",
   };
 
   const priorityBadgeColors = {
     high: "text-red-400 bg-red-500/20",
     medium: "text-yellow-400 bg-yellow-500/20",
     low: "text-green-400 bg-green-500/20",
+    reminder: "text-gray-400 bg-gray-500/20",
   };
 
   const difficultyColors = {
@@ -229,7 +231,7 @@ const RoutineTaskCard = ({
   };
 
   const calculatePotentialReward = () => {
-    if (!dueDate) return null;
+    if (!dueDate || priority === "reminder") return null;
     
     const now = new Date();
     const due = new Date(dueDate);
@@ -331,8 +333,13 @@ const RoutineTaskCard = ({
             {title}
           </h4>
           <div className="flex items-center gap-2 flex-wrap">
-            {timeUntilDue && status !== "done" && (
-              <Badge 
+            {priority === "reminder" && (
+              <Badge className="text-xs bg-gray-500/20 text-gray-400">
+                📝 Reminder
+              </Badge>
+            )}
+            {timeUntilDue && status !== "done" && priority !== "reminder" && (
+              <Badge
                 onClick={(e) => {
                   e.stopPropagation();
                   setExtensionModalOpen(true);
@@ -347,7 +354,7 @@ const RoutineTaskCard = ({
                 {timeUntilDue}
               </Badge>
             )}
-            {potentialReward?.isShortNotice && (
+            {potentialReward?.isShortNotice && priority !== "reminder" && (
               <Badge className="text-xs bg-orange-500/20 text-orange-400 animate-pulse">
                 ⚡ Short Notice!
               </Badge>
@@ -356,11 +363,13 @@ const RoutineTaskCard = ({
         </div>
         <div className="flex gap-1 ml-2">
           <Badge className={`${priorityBadgeColors[priority]} text-xs`}>
-            {priority}
+            {priority === "reminder" ? "📝 Reminder" : priority}
           </Badge>
-          <Badge className={`${difficultyColors[difficulty]} text-xs`}>
-            {difficultyLabels[difficulty]}
-          </Badge>
+          {priority !== "reminder" && (
+            <Badge className={`${difficultyColors[difficulty]} text-xs`}>
+              {difficultyLabels[difficulty]}
+            </Badge>
+          )}
         </div>
       </div>
 

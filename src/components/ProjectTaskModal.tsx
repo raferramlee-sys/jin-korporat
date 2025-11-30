@@ -129,8 +129,8 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Validate due date is mandatory
-    if (!formData.due_date && formData.cycle_type === "none") {
+    // Validate due date is mandatory (except for reminders)
+    if (!formData.due_date && formData.cycle_type === "none" && formData.priority !== "reminder") {
       toast({
         variant: "destructive",
         title: "Due date required",
@@ -213,6 +213,8 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
 
         if (formData.due_date) {
           taskData.due_date = new Date(formData.due_date).toISOString();
+        } else if (formData.priority === "reminder") {
+          taskData.due_date = null; // Reminders have no due date
         }
 
         if (formData.tags.trim()) {
@@ -313,6 +315,7 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
                   <SelectItem value="low">Low</SelectItem>
                   <SelectItem value="medium">Medium</SelectItem>
                   <SelectItem value="high">High</SelectItem>
+                  <SelectItem value="reminder">📝 Reminder</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -377,16 +380,20 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
           </div>
 
           <div>
-            <Label htmlFor="due_date">Or Set Custom Due Date *</Label>
+            <Label htmlFor="due_date">
+              Or Set Custom Due Date {formData.priority !== "reminder" && "*"}
+            </Label>
             <Input
               id="due_date"
               type="datetime-local"
               value={formData.due_date}
               onChange={(e) => setFormData({ ...formData, due_date: e.target.value })}
-              required={formData.cycle_type === "none"}
+              required={formData.cycle_type === "none" && formData.priority !== "reminder"}
             />
             <p className="text-xs text-muted-foreground mt-1">
-              Due date is required for project tasks
+              {formData.priority === "reminder" 
+                ? "Due date is optional for reminders" 
+                : "Due date is required for project tasks"}
             </p>
           </div>
 
