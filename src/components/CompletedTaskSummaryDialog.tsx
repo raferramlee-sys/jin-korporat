@@ -104,7 +104,7 @@ export const CompletedTaskSummaryDialog = ({
     if (remarks.length > 0 && taskScore.finalScore > 0) {
       calculateContributorScores(remarks);
     }
-  }, [taskScore.finalScore, remarks.length]);
+  }, [taskScore.finalScore, remarks]);
 
   const fetchRemarks = async () => {
     // HYBRID MODEL:
