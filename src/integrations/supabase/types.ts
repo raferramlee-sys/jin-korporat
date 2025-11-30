@@ -214,6 +214,50 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_read: boolean | null
+          message: string | null
+          reference_id: string | null
+          reference_type: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_read?: boolean | null
+          message?: string | null
+          reference_id?: string | null
+          reference_type?: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_read?: boolean | null
+          message?: string | null
+          reference_id?: string | null
+          reference_type?: string | null
+          title?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       page_reminders: {
         Row: {
           created_at: string
@@ -248,9 +292,13 @@ export type Database = {
         Row: {
           base_allowance: number
           created_at: string | null
+          easy_base_points: number | null
           easy_difficulty_bonus: number | null
+          easy_grace_hours: number | null
           grace_period_hours: number
+          hard_base_points: number | null
           hard_difficulty_bonus: number | null
+          hard_grace_hours: number | null
           high_priority_multiplier: number
           id: string
           late_penalty_per_hour: number
@@ -258,13 +306,17 @@ export type Database = {
           max_penalty_cap: number
           max_score_cap: number
           medium_priority_multiplier: number
+          moderate_base_points: number | null
           moderate_difficulty_bonus: number | null
+          moderate_grace_hours: number | null
           monthly_target_points: number | null
+          ontime_rate_25_factor: number | null
           ontime_rate_50_factor: number | null
           ontime_rate_60_factor: number | null
           ontime_rate_70_factor: number | null
           ontime_rate_80_factor: number | null
           ontime_rate_90_factor: number | null
+          ontime_rate_below_25_factor: number | null
           ontime_rate_below_50_factor: number | null
           position: string
           pressure_bonus_percent: number
@@ -282,14 +334,20 @@ export type Database = {
           urgency_48h_bonus: number | null
           urgency_72h_bonus: number | null
           urgency_7d_bonus: number | null
+          very_hard_base_points: number | null
           very_hard_difficulty_bonus: number | null
+          very_hard_grace_hours: number | null
         }
         Insert: {
           base_allowance?: number
           created_at?: string | null
+          easy_base_points?: number | null
           easy_difficulty_bonus?: number | null
+          easy_grace_hours?: number | null
           grace_period_hours?: number
+          hard_base_points?: number | null
           hard_difficulty_bonus?: number | null
+          hard_grace_hours?: number | null
           high_priority_multiplier?: number
           id?: string
           late_penalty_per_hour?: number
@@ -297,13 +355,17 @@ export type Database = {
           max_penalty_cap?: number
           max_score_cap?: number
           medium_priority_multiplier?: number
+          moderate_base_points?: number | null
           moderate_difficulty_bonus?: number | null
+          moderate_grace_hours?: number | null
           monthly_target_points?: number | null
+          ontime_rate_25_factor?: number | null
           ontime_rate_50_factor?: number | null
           ontime_rate_60_factor?: number | null
           ontime_rate_70_factor?: number | null
           ontime_rate_80_factor?: number | null
           ontime_rate_90_factor?: number | null
+          ontime_rate_below_25_factor?: number | null
           ontime_rate_below_50_factor?: number | null
           position: string
           pressure_bonus_percent?: number
@@ -321,14 +383,20 @@ export type Database = {
           urgency_48h_bonus?: number | null
           urgency_72h_bonus?: number | null
           urgency_7d_bonus?: number | null
+          very_hard_base_points?: number | null
           very_hard_difficulty_bonus?: number | null
+          very_hard_grace_hours?: number | null
         }
         Update: {
           base_allowance?: number
           created_at?: string | null
+          easy_base_points?: number | null
           easy_difficulty_bonus?: number | null
+          easy_grace_hours?: number | null
           grace_period_hours?: number
+          hard_base_points?: number | null
           hard_difficulty_bonus?: number | null
+          hard_grace_hours?: number | null
           high_priority_multiplier?: number
           id?: string
           late_penalty_per_hour?: number
@@ -336,13 +404,17 @@ export type Database = {
           max_penalty_cap?: number
           max_score_cap?: number
           medium_priority_multiplier?: number
+          moderate_base_points?: number | null
           moderate_difficulty_bonus?: number | null
+          moderate_grace_hours?: number | null
           monthly_target_points?: number | null
+          ontime_rate_25_factor?: number | null
           ontime_rate_50_factor?: number | null
           ontime_rate_60_factor?: number | null
           ontime_rate_70_factor?: number | null
           ontime_rate_80_factor?: number | null
           ontime_rate_90_factor?: number | null
+          ontime_rate_below_25_factor?: number | null
           ontime_rate_below_50_factor?: number | null
           position?: string
           pressure_bonus_percent?: number
@@ -360,7 +432,9 @@ export type Database = {
           urgency_48h_bonus?: number | null
           urgency_72h_bonus?: number | null
           urgency_7d_bonus?: number | null
+          very_hard_base_points?: number | null
           very_hard_difficulty_bonus?: number | null
+          very_hard_grace_hours?: number | null
         }
         Relationships: []
       }
@@ -819,9 +893,13 @@ export type Database = {
         Row: {
           base_allowance: number | null
           created_at: string | null
+          easy_base_points: number | null
           easy_difficulty_bonus: number | null
+          easy_grace_hours: number | null
           grace_period_hours: number | null
+          hard_base_points: number | null
           hard_difficulty_bonus: number | null
+          hard_grace_hours: number | null
           high_priority_multiplier: number | null
           id: string
           late_penalty_per_hour: number | null
@@ -829,13 +907,17 @@ export type Database = {
           max_penalty_cap: number | null
           max_score_cap: number | null
           medium_priority_multiplier: number | null
+          moderate_base_points: number | null
           moderate_difficulty_bonus: number | null
+          moderate_grace_hours: number | null
           monthly_target_points: number | null
+          ontime_rate_25_factor: number | null
           ontime_rate_50_factor: number | null
           ontime_rate_60_factor: number | null
           ontime_rate_70_factor: number | null
           ontime_rate_80_factor: number | null
           ontime_rate_90_factor: number | null
+          ontime_rate_below_25_factor: number | null
           ontime_rate_below_50_factor: number | null
           position_template_id: string | null
           pressure_bonus_percent: number | null
@@ -854,14 +936,20 @@ export type Database = {
           urgency_72h_bonus: number | null
           urgency_7d_bonus: number | null
           user_id: string
+          very_hard_base_points: number | null
           very_hard_difficulty_bonus: number | null
+          very_hard_grace_hours: number | null
         }
         Insert: {
           base_allowance?: number | null
           created_at?: string | null
+          easy_base_points?: number | null
           easy_difficulty_bonus?: number | null
+          easy_grace_hours?: number | null
           grace_period_hours?: number | null
+          hard_base_points?: number | null
           hard_difficulty_bonus?: number | null
+          hard_grace_hours?: number | null
           high_priority_multiplier?: number | null
           id?: string
           late_penalty_per_hour?: number | null
@@ -869,13 +957,17 @@ export type Database = {
           max_penalty_cap?: number | null
           max_score_cap?: number | null
           medium_priority_multiplier?: number | null
+          moderate_base_points?: number | null
           moderate_difficulty_bonus?: number | null
+          moderate_grace_hours?: number | null
           monthly_target_points?: number | null
+          ontime_rate_25_factor?: number | null
           ontime_rate_50_factor?: number | null
           ontime_rate_60_factor?: number | null
           ontime_rate_70_factor?: number | null
           ontime_rate_80_factor?: number | null
           ontime_rate_90_factor?: number | null
+          ontime_rate_below_25_factor?: number | null
           ontime_rate_below_50_factor?: number | null
           position_template_id?: string | null
           pressure_bonus_percent?: number | null
@@ -894,14 +986,20 @@ export type Database = {
           urgency_72h_bonus?: number | null
           urgency_7d_bonus?: number | null
           user_id: string
+          very_hard_base_points?: number | null
           very_hard_difficulty_bonus?: number | null
+          very_hard_grace_hours?: number | null
         }
         Update: {
           base_allowance?: number | null
           created_at?: string | null
+          easy_base_points?: number | null
           easy_difficulty_bonus?: number | null
+          easy_grace_hours?: number | null
           grace_period_hours?: number | null
+          hard_base_points?: number | null
           hard_difficulty_bonus?: number | null
+          hard_grace_hours?: number | null
           high_priority_multiplier?: number | null
           id?: string
           late_penalty_per_hour?: number | null
@@ -909,13 +1007,17 @@ export type Database = {
           max_penalty_cap?: number | null
           max_score_cap?: number | null
           medium_priority_multiplier?: number | null
+          moderate_base_points?: number | null
           moderate_difficulty_bonus?: number | null
+          moderate_grace_hours?: number | null
           monthly_target_points?: number | null
+          ontime_rate_25_factor?: number | null
           ontime_rate_50_factor?: number | null
           ontime_rate_60_factor?: number | null
           ontime_rate_70_factor?: number | null
           ontime_rate_80_factor?: number | null
           ontime_rate_90_factor?: number | null
+          ontime_rate_below_25_factor?: number | null
           ontime_rate_below_50_factor?: number | null
           position_template_id?: string | null
           pressure_bonus_percent?: number | null
@@ -934,7 +1036,9 @@ export type Database = {
           urgency_72h_bonus?: number | null
           urgency_7d_bonus?: number | null
           user_id?: string
+          very_hard_base_points?: number | null
           very_hard_difficulty_bonus?: number | null
+          very_hard_grace_hours?: number | null
         }
         Relationships: [
           {
