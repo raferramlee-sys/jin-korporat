@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import AssigneesMultiSelect from "./AssigneesMultiSelect";
 import { useToast } from "@/hooks/use-toast";
 import { useUserRole } from "@/hooks/useUserRole";
+import { ImageIcon, Plus } from "lucide-react";
 
 interface ProjectTaskModalProps {
   open: boolean;
@@ -23,6 +24,9 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
   const { isAdmin } = useUserRole();
   const [profiles, setProfiles] = useState<any[]>([]);
   const [departments, setDepartments] = useState<string[]>([]);
+  const [coverImage, setCoverImage] = useState<File | null>(null);
+  const [coverImagePreview, setCoverImagePreview] = useState<string>("");
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -80,6 +84,9 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
         dependency_description: task.dependency_description || "",
         follow_up_interval_days: task.follow_up_interval_days || 7,
       });
+      if (task.cover_image_url) {
+        setCoverImagePreview(task.cover_image_url);
+      }
     } else {
       setFormData({
         title: "",
@@ -106,6 +113,8 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
         dependency_description: "",
         follow_up_interval_days: 7,
       });
+      setCoverImage(null);
+      setCoverImagePreview("");
     }
   }, [task, open]);
 
@@ -135,6 +144,63 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
     setDepartments(uniqueDepts);
   };
 
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) {
+        toast({
+          variant: "destructive",
+          title: "File too large",
+          description: "Image must be less than 5MB",
+        });
+        return;
+      }
+      setCoverImage(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setCoverImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const removeImage = () => {
+    setCoverImage(null);
+    setCoverImagePreview("");
+  };
+
+  const uploadCoverImage = async (): Promise<string | null> => {
+    if (!coverImage) return coverImagePreview || null;
+    
+    setUploadingImage(true);
+    try {
+      const fileExt = coverImage.name.split('.').pop();
+      const fileName = `${Math.random().toString(36).substring(2)}-${Date.now()}.${fileExt}`;
+      const filePath = `${fileName}`;
+
+      const { error: uploadError, data } = await supabase.storage
+        .from('task-covers')
+        .upload(filePath, coverImage);
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('task-covers')
+        .getPublicUrl(filePath);
+
+      return publicUrl;
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Image upload failed",
+        description: error.message,
+      });
+      return null;
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
   const handleQuickDueDate = (hours: number) => {
     const now = new Date();
     now.setHours(now.getHours() + hours);
@@ -157,6 +223,9 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
+
+      // Upload cover image if present
+      const coverImageUrl = await uploadCoverImage();
 
       // If cycle type is selected, create as routine task
       if (formData.cycle_type && formData.cycle_type !== "none") {
@@ -198,6 +267,7 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
           next_reset_date: nextReset.toISOString(),
           due_date: dueDate.toISOString(),
           user_id: user.id,
+          cover_image_url: coverImageUrl,
         };
 
         const { error } = await supabase.from("routine_tasks").insert(routineTaskData);
@@ -224,6 +294,7 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
           user_id: user.id,
           requires_completion_approval: formData.requires_completion_approval,
           approval_status: isAdmin ? 'approved' : 'pending', // Non-admin tasks need approval
+          cover_image_url: coverImageUrl,
         };
 
         if (formData.due_date) {
@@ -322,6 +393,46 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
           <DialogTitle>{task ? "Edit Task" : "Create New Task"}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Cover Image Upload */}
+          <div>
+            <Label>Cover Image (Optional)</Label>
+            <div className="mt-2 relative">
+              {coverImagePreview ? (
+                <div className="relative rounded-lg overflow-hidden border-2 border-dashed border-border">
+                  <img 
+                    src={coverImagePreview} 
+                    alt="Cover preview" 
+                    className="w-full h-40 object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-card via-transparent to-transparent" />
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="icon"
+                    className="absolute top-2 right-2 h-7 w-7"
+                    onClick={removeImage}
+                  >
+                    <Plus className="w-4 h-4 rotate-45" />
+                  </Button>
+                </div>
+              ) : (
+                <label className="flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-border rounded-lg cursor-pointer hover:border-primary transition-colors bg-card/50">
+                  <div className="flex flex-col items-center justify-center py-4">
+                    <ImageIcon className="w-10 h-10 text-muted-foreground mb-2" />
+                    <p className="text-sm text-muted-foreground">Click or drag to upload cover image</p>
+                    <p className="text-xs text-muted-foreground mt-1">PNG, JPG up to 5MB</p>
+                  </div>
+                  <input
+                    type="file"
+                    className="hidden"
+                    accept="image/*"
+                    onChange={handleImageSelect}
+                  />
+                </label>
+              )}
+            </div>
+          </div>
+
           <div>
             <Label htmlFor="title">Task Title *</Label>
             <Input

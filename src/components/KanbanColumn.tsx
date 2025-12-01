@@ -19,6 +19,7 @@ interface Task {
   has_third_party_dependency?: boolean;
   dependency_name?: string;
   dependency_status?: string;
+  cover_image_url?: string;
 }
 
 interface KanbanColumnProps {
@@ -80,6 +81,7 @@ const KanbanColumn = ({ title, count, color = "primary", tasks, onTaskClick, onA
             hasDependency={task.has_third_party_dependency}
             dependencyName={task.dependency_name}
             dependencyStatus={task.dependency_status}
+            coverImageUrl={task.cover_image_url}
             onEdit={() => onTaskClick(task)}
             onProgressUpdate={onProgressUpdate}
             onDuplicate={onDuplicate}

@@ -36,6 +36,7 @@ interface RoutineTaskCardProps {
   hasDependency?: boolean;
   dependencyName?: string;
   dependencyStatus?: string;
+  coverImageUrl?: string;
   onEdit?: () => void;
   onProgressUpdate?: (id: string, status: "todo" | "in_progress" | "done", progress: number) => Promise<void>;
   onDuplicate?: (task: any) => void;
@@ -63,6 +64,7 @@ const RoutineTaskCard = ({
   hasDependency = false,
   dependencyName,
   dependencyStatus,
+  coverImageUrl,
   onEdit,
   onProgressUpdate,
   onDuplicate,
@@ -358,10 +360,24 @@ const RoutineTaskCard = ({
           }
         }}
         className={cn(
-          "glass card-glow p-4 rounded-xl hover:bg-card/80 transition-all cursor-pointer group animate-fade-in border-2",
+          "glass card-glow rounded-xl hover:bg-card/80 transition-all cursor-pointer group animate-fade-in border-2 overflow-hidden",
           priorityColors[priority]
         )}
       >
+        {/* Cover Image with Gradient Overlay */}
+        {coverImageUrl && (
+          <div className="relative h-40 w-full -mb-2">
+            <img 
+              src={coverImageUrl} 
+              alt="" 
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-card via-card/60 to-transparent" />
+          </div>
+        )}
+
+        {/* Content Container */}
+        <div className="p-4">
         {/* Action Buttons */}
         <div className="flex justify-end gap-1 mb-2">
           {isAdmin && (
@@ -591,16 +607,17 @@ const RoutineTaskCard = ({
           </span>
         </div>
 
-        {/* Total Completions */}
-        <div className="flex items-center gap-1">
-          <span className="text-xs text-muted-foreground">
-            ✓ {totalCompletions} completed
-          </span>
-        </div>
-        </div>
-            </div>
-          </TooltipTrigger>
-          <TooltipContent side="top" className="max-w-xs">
+         {/* Total Completions */}
+         <div className="flex items-center gap-1">
+           <span className="text-xs text-muted-foreground">
+             ✓ {totalCompletions} completed
+           </span>
+         </div>
+       </div>
+      </div>
+    </div>
+  </TooltipTrigger>
+  <TooltipContent side="top" className="max-w-xs">
             {potentialReward && !potentialReward.isOverdue ? (
               <div className="space-y-1 text-sm">
                 <p className="font-semibold text-green-400">🎯 Potential Rewards</p>
