@@ -549,6 +549,7 @@ export type Database = {
         Row: {
           approval_status: string | null
           assignees: Json | null
+          cover_image_url: string | null
           created_at: string | null
           cycle_config: Json
           cycle_type: Database["public"]["Enums"]["cycle_type"]
@@ -582,6 +583,7 @@ export type Database = {
         Insert: {
           approval_status?: string | null
           assignees?: Json | null
+          cover_image_url?: string | null
           created_at?: string | null
           cycle_config: Json
           cycle_type: Database["public"]["Enums"]["cycle_type"]
@@ -615,6 +617,7 @@ export type Database = {
         Update: {
           approval_status?: string | null
           assignees?: Json | null
+          cover_image_url?: string | null
           created_at?: string | null
           cycle_config?: Json
           cycle_type?: Database["public"]["Enums"]["cycle_type"]
@@ -829,6 +832,7 @@ export type Database = {
           assignees: Json | null
           attachments_count: number | null
           comments_count: number | null
+          cover_image_url: string | null
           created_at: string | null
           department: string | null
           dependency_approved_at: string | null
@@ -858,6 +862,7 @@ export type Database = {
           assignees?: Json | null
           attachments_count?: number | null
           comments_count?: number | null
+          cover_image_url?: string | null
           created_at?: string | null
           department?: string | null
           dependency_approved_at?: string | null
@@ -887,6 +892,7 @@ export type Database = {
           assignees?: Json | null
           attachments_count?: number | null
           comments_count?: number | null
+          cover_image_url?: string | null
           created_at?: string | null
           department?: string | null
           dependency_approved_at?: string | null
