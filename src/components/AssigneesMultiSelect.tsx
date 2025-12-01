@@ -41,6 +41,7 @@ const AssigneesMultiSelect = ({ profiles, selectedAssignees, onChange }: Assigne
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
           <Button
+            type="button"
             variant="outline"
             role="combobox"
             aria-expanded={open}
@@ -101,7 +102,7 @@ const AssigneesMultiSelect = ({ profiles, selectedAssignees, onChange }: Assigne
           </div>
 
           <div className="flex justify-end gap-2 pt-4 border-t border-border/50">
-            <Button variant="outline" onClick={() => setOpen(false)}>
+            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               Done
             </Button>
           </div>
