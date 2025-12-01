@@ -21,9 +21,9 @@ interface RoutineTaskCardProps {
   priority?: "high" | "medium" | "low" | "reminder";
   difficulty?: "easy" | "moderate" | "hard" | "very_hard";
   status?: string;
-  cycleType: "daily" | "every_3_days" | "weekly" | "monthly" | "quarterly" | "yearly";
+  cycleType?: "daily" | "every_3_days" | "weekly" | "monthly" | "quarterly" | "yearly";
   dueDate: string;
-  nextResetDate: string;
+  nextResetDate?: string;
   createdAt?: string;
   updatedAt?: string;
   assignees?: string[];
@@ -37,6 +37,7 @@ interface RoutineTaskCardProps {
   dependencyName?: string;
   dependencyStatus?: string;
   coverImageUrl?: string;
+  isProjectTask?: boolean;
   onEdit?: () => void;
   onProgressUpdate?: (id: string, status: "todo" | "in_progress" | "done", progress: number) => Promise<void>;
   onDuplicate?: (task: any) => void;
@@ -65,6 +66,7 @@ const RoutineTaskCard = ({
   dependencyName,
   dependencyStatus,
   coverImageUrl,
+  isProjectTask = false,
   onEdit,
   onProgressUpdate,
   onDuplicate,
@@ -426,7 +428,12 @@ const RoutineTaskCard = ({
             {title}
           </h4>
           <div className="flex items-center gap-2 flex-wrap">
-            {priority === "reminder" && (
+            {isProjectTask && (
+              <Badge className="text-xs bg-purple-500/20 text-purple-400 border border-purple-500/30">
+                📋 Project - Third Party
+              </Badge>
+            )}
+            {priority === "reminder" && !isProjectTask && (
               <Badge className="text-xs bg-gray-500/20 text-gray-400">
                 📝 Reminder
               </Badge>
@@ -503,16 +510,25 @@ const RoutineTaskCard = ({
         </div>
       )}
 
-      {/* Cycle Type Badge */}
+      {/* Cycle Type Badge or Project Task Badge */}
       <div className="flex items-center gap-2 mb-3">
-        <Badge className={`${cycleColors[cycleType]} text-xs font-medium`}>
-          <Zap className="w-3 h-3 mr-1" />
-          {cycleType.charAt(0).toUpperCase() + cycleType.slice(1)}
-        </Badge>
-        {streak > 0 && (
-          <Badge className="bg-orange-500/20 text-orange-400 text-xs">
-            🔥 {streak} streak
-          </Badge>
+        {isProjectTask ? (
+          <div className="text-xs text-yellow-400 flex items-center gap-1.5">
+            <span>⏳ Waiting on: <span className="font-semibold">{dependencyName || "Third Party"}</span></span>
+            <span className="text-orange-400 ml-1">📞 Follow up</span>
+          </div>
+        ) : (
+          <>
+            <Badge className={`${cycleColors[cycleType]} text-xs font-medium`}>
+              <Zap className="w-3 h-3 mr-1" />
+              {cycleType?.charAt(0).toUpperCase() + cycleType?.slice(1)}
+            </Badge>
+            {streak > 0 && (
+              <Badge className="bg-orange-500/20 text-orange-400 text-xs">
+                🔥 {streak} streak
+              </Badge>
+            )}
+          </>
         )}
       </div>
 
@@ -577,10 +593,12 @@ const RoutineTaskCard = ({
           <Calendar className="w-3 h-3" />
           <span>Due: {format(new Date(dueDate), "MMM dd, hh:mm a")}</span>
         </div>
-        <div className="flex items-center gap-2 text-xs text-accent">
-          <TrendingUp className="w-3 h-3" />
-          <span>Next reset: {format(new Date(nextResetDate), "MMM dd, hh:mm a")}</span>
-        </div>
+        {!isProjectTask && nextResetDate && (
+          <div className="flex items-center gap-2 text-xs text-accent">
+            <TrendingUp className="w-3 h-3" />
+            <span>Next reset: {format(new Date(nextResetDate), "MMM dd, hh:mm a")}</span>
+          </div>
+        )}
       </div>
 
       {/* Tags */}

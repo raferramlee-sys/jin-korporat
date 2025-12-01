@@ -32,11 +32,14 @@ interface RoutineTask {
   dependency_name?: string;
   dependency_status?: string;
   cover_image_url?: string;
+  _isProjectTask?: boolean;
 }
 
 interface RoutineBoardProps {
   tasks: RoutineTask[];
+  thirdPartyProjectTasks?: any[];
   onTaskClick: (task: RoutineTask) => void;
+  onProjectTaskClick?: (task: any) => void;
   onAddTask: () => void;
   filters: any;
   onFiltersChange: (filters: any) => void;
@@ -46,7 +49,7 @@ interface RoutineBoardProps {
 
 type CycleFilter = "all" | "daily" | "every_3_days" | "weekly" | "monthly" | "quarterly" | "yearly";
 
-const RoutineBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange, onProgressUpdate, onDuplicate }: RoutineBoardProps) => {
+const RoutineBoard = ({ tasks, thirdPartyProjectTasks, onTaskClick, onProjectTaskClick, onAddTask, filters, onFiltersChange, onProgressUpdate, onDuplicate }: RoutineBoardProps) => {
   const [cycleFilter, setCycleFilter] = useState<CycleFilter>("all");
   const { toast } = useToast();
   const [profiles, setProfiles] = useState<any[]>([]);
@@ -97,6 +100,16 @@ const RoutineBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange,
   const inProgressTasks = filteredTasks.filter((t) => t.status === "in_progress");
   const doneTasks = filteredTasks.filter((t) => t.status === "done");
   const reminderTasks = filteredTasks.filter((t) => t.status === "reminder");
+
+  // Transform third-party project tasks to display in Reminder column
+  const thirdPartyReminders = (thirdPartyProjectTasks || []).map(t => ({
+    ...t,
+    _isProjectTask: true, // Flag for special rendering
+    status: "reminder" as const,
+  }));
+
+  // Combined reminder items
+  const allReminderItems = [...reminderTasks, ...thirdPartyReminders];
 
   const handleCopyAllTasks = async () => {
     const pageTitle = `Routine Tasks - ${cycleFilter.charAt(0).toUpperCase() + cycleFilter.slice(1)}`;
@@ -160,7 +173,14 @@ const RoutineBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange,
               dependencyName={task.dependency_name}
               dependencyStatus={task.dependency_status}
               coverImageUrl={task.cover_image_url}
-              onEdit={() => onTaskClick(task)}
+              isProjectTask={task._isProjectTask}
+              onEdit={() => {
+                if (task._isProjectTask) {
+                  onProjectTaskClick?.(task);
+                } else {
+                  onTaskClick(task);
+                }
+              }}
               onProgressUpdate={onProgressUpdate}
               onDuplicate={onDuplicate}
             />
@@ -230,7 +250,7 @@ const RoutineBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange,
           <Column title="To Do" count={todoTasks.length} color="primary" tasks={todoTasks} />
           <Column title="In Progress" count={inProgressTasks.length} color="secondary" tasks={inProgressTasks} />
           <Column title="Done" count={doneTasks.length} color="success" tasks={doneTasks} />
-          <Column title="Reminder" count={reminderTasks.length} color="info" tasks={reminderTasks} />
+          <Column title="Reminder" count={allReminderItems.length} color="info" tasks={allReminderItems} />
         </div>
       </div>
     </div>

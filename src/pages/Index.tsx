@@ -53,6 +53,13 @@ const Index = () => {
   const { approvals, pendingCount, approveRequest, rejectRequest } = useApprovals();
   const { isAdmin } = useUserRole();
 
+  // Filter third-party project tasks for Routine Reminder column
+  const thirdPartyProjectTasks = projectTasks.filter(t => 
+    t.has_third_party_dependency === true && 
+    t.dependency_status === 'approved' && 
+    t.status !== 'done'
+  );
+
   useEffect(() => {
     const checkPasswordChangeRequired = async (userId: string) => {
       const { data } = await supabase
