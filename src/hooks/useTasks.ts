@@ -15,7 +15,7 @@ export const useTasks = () => {
       const { data, error } = await supabase
         .from("tasks")
         .select("*")
-        .neq("approval_status", "pending") // Filter out pending approval tasks
+        .eq("approval_status", "approved") // Only show approved tasks
         .order("created_at", { ascending: false });
 
       if (error) throw error;
