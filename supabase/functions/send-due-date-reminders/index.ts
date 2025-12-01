@@ -25,7 +25,7 @@ serve(async (req) => {
     // Check project tasks
     const { data: projectTasks, error: projectError } = await supabase
       .from("tasks")
-      .select("id, title, assignees, due_date")
+      .select("id, title, description, assignees, due_date, priority, department")
       .eq("due_date_reminder_sent", false)
       .neq("status", "done")
       .neq("priority", "reminder")
@@ -39,7 +39,7 @@ serve(async (req) => {
     // Check routine tasks
     const { data: routineTasks, error: routineError } = await supabase
       .from("routine_tasks")
-      .select("id, title, assignees, due_date")
+      .select("id, title, description, assignees, due_date, priority, department")
       .eq("due_date_reminder_sent", false)
       .neq("status", "done")
       .gte("due_date", now.toISOString())
