@@ -193,6 +193,15 @@ const Index = () => {
   };
 
   const handleSaveProject = (taskData: any) => {
+    // Check if task was already created in the modal
+    if (taskData._taskCreated || taskData._routineTaskCreated) {
+      // Task was already created, just refresh the boards
+      fetchProjectTasks();
+      fetchRoutineTasks();
+      setDuplicateProjectTask(null);
+      return;
+    }
+    
     if (taskData.id) {
       updateTask(taskData.id, taskData);
     } else if (!duplicateProjectTask) {
