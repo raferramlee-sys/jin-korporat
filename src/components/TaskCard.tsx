@@ -508,18 +508,18 @@ const TaskCard = ({
           </Button>
         )}
         
-        {/* Third-Party Dependency Status Badges */}
-        {dependencyStatus === 'pending' && (
+        {/* Third-Party Dependency Status Badges - Only show if task has dependency */}
+        {hasDependency && dependencyStatus === 'pending' && (
           <Badge className="bg-amber-500/20 text-amber-400 text-xs w-full justify-center py-1.5">
             ⏳ Pending Approval
           </Badge>
         )}
-        {dependencyStatus === 'approved' && dependencyName && (
+        {hasDependency && dependencyStatus === 'approved' && dependencyName && (
           <Badge className="bg-green-500/20 text-green-400 text-xs w-full justify-center py-1.5" title="Late penalty waived">
             🔗 Waiting: {dependencyName}
           </Badge>
         )}
-        {dependencyStatus === 'rejected' && (
+        {hasDependency && dependencyStatus === 'rejected' && (
           <Badge className="bg-red-500/20 text-red-400 text-xs w-full justify-center py-1.5">
             ❌ Dependency Rejected
           </Badge>
