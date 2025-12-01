@@ -2,3 +2,9 @@ project_id = "xqhusdgsymrvybodsrob"
 
 [functions.reset-user-password]
 verify_jwt = true
+
+[functions.send-notification-email]
+verify_jwt = false
+
+[functions.send-overdue-alerts]
+verify_jwt = false

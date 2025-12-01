@@ -53,21 +53,23 @@ serve(async (req) => {
     console.log(`Found ${allTasks.length} tasks due within 24 hours`);
 
     let notificationCount = 0;
+    let emailCount = 0;
 
-    // Create notifications for assignees
+    // Create notifications and send emails for assignees
     for (const task of allTasks) {
       const assignees = task.assignees || [];
       const isProjectTask = projectTasks?.some((t) => t.id === task.id);
       
       for (const email of assignees) {
-        // Get user ID from email
+        // Get user profile
         const { data: profile } = await supabase
           .from("profiles")
-          .select("id")
+          .select("id, full_name")
           .eq("email", email)
           .single();
 
         if (profile) {
+          // Create in-app notification
           const { error: notifError } = await supabase.from("notifications").insert({
             user_id: profile.id,
             type: "due_date_reminder",
@@ -80,6 +82,37 @@ serve(async (req) => {
           if (!notifError) {
             notificationCount++;
             console.log(`Created reminder for ${email} on task ${task.id}`);
+          }
+
+          // Send email notification
+          try {
+            const emailResponse = await fetch(`${supabaseUrl}/functions/v1/send-notification-email`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${supabaseServiceKey}`,
+              },
+              body: JSON.stringify({
+                to: email,
+                type: "due_date_warning",
+                data: {
+                  task_title: task.title,
+                  task_description: task.description,
+                  due_date: task.due_date,
+                  priority: task.priority,
+                  department: task.department,
+                },
+              }),
+            });
+
+            if (emailResponse.ok) {
+              emailCount++;
+              console.log(`Sent due date reminder email to ${email} for task ${task.id}`);
+            } else {
+              console.error(`Failed to send email to ${email}:`, await emailResponse.text());
+            }
+          } catch (emailError) {
+            console.error(`Error sending email to ${email}:`, emailError);
           }
         }
       }
@@ -101,6 +134,7 @@ serve(async (req) => {
         message: "Due date reminders sent successfully",
         tasks_checked: allTasks.length,
         notifications_sent: notificationCount,
+        emails_sent: emailCount,
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
