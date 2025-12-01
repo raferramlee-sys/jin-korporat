@@ -137,6 +137,36 @@ serve(async (req) => {
     if (temporaryPassword) {
       response.temporary_password = temporaryPassword;
       response.message = "New user created successfully";
+      
+      // Send welcome email to new user
+      try {
+        const emailResponse = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/send-notification-email`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
+          },
+          body: JSON.stringify({
+            to: email,
+            type: "welcome_user",
+            data: {
+              full_name: full_name,
+              email: email,
+              department: department || null,
+              position: position || null,
+              temporary_password: temporaryPassword,
+            },
+          }),
+        });
+
+        if (emailResponse.ok) {
+          console.log(`Welcome email sent to ${email}`);
+        } else {
+          console.error(`Failed to send welcome email to ${email}:`, await emailResponse.text());
+        }
+      } catch (emailError) {
+        console.error(`Error sending welcome email to ${email}:`, emailError);
+      }
     } else {
       response.message = "Existing user profile updated successfully";
     }
