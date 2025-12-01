@@ -35,6 +35,7 @@ import { useChannelCodes } from "@/hooks/useChannelCodes";
 import { useAllReminders } from "@/hooks/useAllReminders";
 import { usePerformanceTemplates } from "@/hooks/usePerformanceTemplates";
 import PerformanceTemplateModal from "./PerformanceTemplateModal";
+import PerformanceScenarioSimulator from "./PerformanceScenarioSimulator";
 
 type PageType = "projects" | "daily" | "weekly" | "monthly" | "quarterly" | "yearly";
 
@@ -168,11 +169,12 @@ export default function AdminSettings() {
       <h1 className="text-2xl font-bold mb-6">⚙️ Admin Settings</h1>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="channel-codes">Channel Codes</TabsTrigger>
           <TabsTrigger value="reminders">Page Reminders</TabsTrigger>
           <TabsTrigger value="approvers">Approvers</TabsTrigger>
           <TabsTrigger value="performance">Performance</TabsTrigger>
+          <TabsTrigger value="scenario">🧮 Scenario</TabsTrigger>
         </TabsList>
 
         {/* Channel Codes Tab */}
@@ -415,6 +417,11 @@ export default function AdminSettings() {
               )}
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* Scenario Simulator Tab */}
+        <TabsContent value="scenario" className="space-y-4">
+          <PerformanceScenarioSimulator />
         </TabsContent>
       </Tabs>
 
