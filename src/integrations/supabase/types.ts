@@ -564,6 +564,7 @@ export type Database = {
           description: string | null
           difficulty: Database["public"]["Enums"]["task_difficulty"] | null
           due_date: string
+          due_date_reminder_sent: boolean | null
           follow_up_interval_days: number | null
           has_third_party_dependency: boolean | null
           id: string
@@ -598,6 +599,7 @@ export type Database = {
           description?: string | null
           difficulty?: Database["public"]["Enums"]["task_difficulty"] | null
           due_date: string
+          due_date_reminder_sent?: boolean | null
           follow_up_interval_days?: number | null
           has_third_party_dependency?: boolean | null
           id?: string
@@ -632,6 +634,7 @@ export type Database = {
           description?: string | null
           difficulty?: Database["public"]["Enums"]["task_difficulty"] | null
           due_date?: string
+          due_date_reminder_sent?: boolean | null
           follow_up_interval_days?: number | null
           has_third_party_dependency?: boolean | null
           id?: string
@@ -845,6 +848,7 @@ export type Database = {
           description: string | null
           difficulty: Database["public"]["Enums"]["task_difficulty"] | null
           due_date: string | null
+          due_date_reminder_sent: boolean | null
           follow_up_interval_days: number | null
           has_third_party_dependency: boolean | null
           id: string
@@ -875,6 +879,7 @@ export type Database = {
           description?: string | null
           difficulty?: Database["public"]["Enums"]["task_difficulty"] | null
           due_date?: string | null
+          due_date_reminder_sent?: boolean | null
           follow_up_interval_days?: number | null
           has_third_party_dependency?: boolean | null
           id?: string
@@ -905,6 +910,7 @@ export type Database = {
           description?: string | null
           difficulty?: Database["public"]["Enums"]["task_difficulty"] | null
           due_date?: string | null
+          due_date_reminder_sent?: boolean | null
           follow_up_interval_days?: number | null
           has_third_party_dependency?: boolean | null
           id?: string

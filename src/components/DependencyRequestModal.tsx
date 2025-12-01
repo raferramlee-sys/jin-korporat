@@ -71,13 +71,37 @@ export function DependencyRequestModal({
         reason: reason.trim() || `Requesting third-party dependency: ${thirdPartyName.trim()}`,
       });
 
-    setLoading(false);
-
     if (approvalError) {
+      setLoading(false);
       toast({
         variant: "destructive",
         title: "Error",
         description: "Failed to submit dependency request. Please try again.",
+      });
+      return;
+    }
+
+    // Update the task with pending dependency status
+    const table = taskType === "project" ? "tasks" : "routine_tasks";
+    const { error: taskError } = await supabase
+      .from(table)
+      .update({
+        has_third_party_dependency: true,
+        dependency_status: "pending",
+        dependency_name: thirdPartyName.trim(),
+        dependency_type: dependencyType,
+        dependency_description: description.trim() || null,
+        dependency_marked_at: new Date().toISOString(),
+      })
+      .eq("id", taskId);
+
+    setLoading(false);
+
+    if (taskError) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to update task dependency status. Please try again.",
       });
       return;
     }
