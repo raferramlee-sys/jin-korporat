@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FolderKanban, Trophy, Users, Settings, LogOut, Sliders, CheckSquare } from "lucide-react";
+import { FolderKanban, Trophy, Users, Settings, LogOut, CheckSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useUserRole } from "@/hooks/useUserRole";
 import { supabase } from "@/integrations/supabase/client";
@@ -44,7 +44,6 @@ const Sidebar = ({ activeTab, onTabChange, pendingCount }: SidebarProps) => {
     ? [...menuItems, 
        { id: "approvals", icon: CheckSquare, label: "Approvals", badge: pendingCount },
        { id: "users", icon: Users, label: "Users", badge: undefined },
-       { id: "perf-settings", icon: Sliders, label: "Perf Settings", badge: undefined }
       ]
     : menuItems;
 
@@ -103,8 +102,17 @@ const Sidebar = ({ activeTab, onTabChange, pendingCount }: SidebarProps) => {
       {/* Bottom Actions */}
       <div className="flex flex-col gap-2">
         <button
-          className="w-12 h-12 rounded-xl flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-all duration-300 hover:scale-110"
-          title="Settings"
+          onClick={() => isAdmin ? onTabChange("settings") : null}
+          disabled={!isAdmin}
+          className={cn(
+            "w-12 h-12 rounded-xl flex items-center justify-center transition-all duration-300 hover:scale-110",
+            isAdmin 
+              ? activeTab === "settings"
+                ? "bg-gradient-primary text-white shadow-glow"
+                : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+              : "text-muted-foreground/50 cursor-not-allowed"
+          )}
+          title={isAdmin ? "Admin Settings" : "Settings (Admin Only)"}
         >
           <Settings className="w-5 h-5" />
         </button>

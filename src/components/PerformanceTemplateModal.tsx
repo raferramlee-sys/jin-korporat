@@ -34,6 +34,14 @@ export default function PerformanceTemplateModal({
     moderate_difficulty_bonus: 0.2,
     hard_difficulty_bonus: 0.4,
     very_hard_difficulty_bonus: 0.6,
+    easy_base_points: 5,
+    moderate_base_points: 10,
+    hard_base_points: 15,
+    very_hard_base_points: 20,
+    easy_grace_hours: 2,
+    moderate_grace_hours: 6,
+    hard_grace_hours: 12,
+    very_hard_grace_hours: 24,
     urgency_24h_bonus: 0.5,
     urgency_48h_bonus: 0.3,
     urgency_72h_bonus: 0.2,
@@ -43,7 +51,9 @@ export default function PerformanceTemplateModal({
     ontime_rate_70_factor: 0.80,
     ontime_rate_60_factor: 0.70,
     ontime_rate_50_factor: 0.60,
+    ontime_rate_25_factor: 0.35,
     ontime_rate_below_50_factor: 0.50,
+    ontime_rate_below_25_factor: 0.25,
     monthly_target_points: 200,
     grace_period_hours: 12,
     late_penalty_per_hour: 0.005,
@@ -70,6 +80,14 @@ export default function PerformanceTemplateModal({
         moderate_difficulty_bonus: template.moderate_difficulty_bonus || 0.2,
         hard_difficulty_bonus: template.hard_difficulty_bonus || 0.4,
         very_hard_difficulty_bonus: template.very_hard_difficulty_bonus || 0.6,
+        easy_base_points: template.easy_base_points || 5,
+        moderate_base_points: template.moderate_base_points || 10,
+        hard_base_points: template.hard_base_points || 15,
+        very_hard_base_points: template.very_hard_base_points || 20,
+        easy_grace_hours: template.easy_grace_hours || 2,
+        moderate_grace_hours: template.moderate_grace_hours || 6,
+        hard_grace_hours: template.hard_grace_hours || 12,
+        very_hard_grace_hours: template.very_hard_grace_hours || 24,
         urgency_24h_bonus: template.urgency_24h_bonus || 0.5,
         urgency_48h_bonus: template.urgency_48h_bonus || 0.3,
         urgency_72h_bonus: template.urgency_72h_bonus || 0.2,
@@ -79,7 +97,9 @@ export default function PerformanceTemplateModal({
         ontime_rate_70_factor: template.ontime_rate_70_factor || 0.80,
         ontime_rate_60_factor: template.ontime_rate_60_factor || 0.70,
         ontime_rate_50_factor: template.ontime_rate_50_factor || 0.60,
+        ontime_rate_25_factor: template.ontime_rate_25_factor || 0.35,
         ontime_rate_below_50_factor: template.ontime_rate_below_50_factor || 0.50,
+        ontime_rate_below_25_factor: template.ontime_rate_below_25_factor || 0.25,
         monthly_target_points: template.monthly_target_points || 200,
         grace_period_hours: template.grace_period_hours || 12,
         late_penalty_per_hour: template.late_penalty_per_hour || 0.005,
@@ -115,6 +135,14 @@ export default function PerformanceTemplateModal({
       moderate_difficulty_bonus: formData.moderate_difficulty_bonus,
       hard_difficulty_bonus: formData.hard_difficulty_bonus,
       very_hard_difficulty_bonus: formData.very_hard_difficulty_bonus,
+      easy_base_points: formData.easy_base_points,
+      moderate_base_points: formData.moderate_base_points,
+      hard_base_points: formData.hard_base_points,
+      very_hard_base_points: formData.very_hard_base_points,
+      easy_grace_hours: formData.easy_grace_hours,
+      moderate_grace_hours: formData.moderate_grace_hours,
+      hard_grace_hours: formData.hard_grace_hours,
+      very_hard_grace_hours: formData.very_hard_grace_hours,
       urgency_24h_bonus: formData.urgency_24h_bonus,
       urgency_48h_bonus: formData.urgency_48h_bonus,
       urgency_72h_bonus: formData.urgency_72h_bonus,
@@ -124,7 +152,9 @@ export default function PerformanceTemplateModal({
       ontime_rate_70_factor: formData.ontime_rate_70_factor,
       ontime_rate_60_factor: formData.ontime_rate_60_factor,
       ontime_rate_50_factor: formData.ontime_rate_50_factor,
+      ontime_rate_25_factor: formData.ontime_rate_25_factor,
       ontime_rate_below_50_factor: formData.ontime_rate_below_50_factor,
+      ontime_rate_below_25_factor: formData.ontime_rate_below_25_factor,
       monthly_target_points: formData.monthly_target_points,
       grace_period_hours: formData.grace_period_hours,
       late_penalty_per_hour: formData.late_penalty_per_hour,
@@ -196,6 +226,47 @@ export default function PerformanceTemplateModal({
             </div>
           </div>
 
+          {/* Difficulty Base Points */}
+          <div className="space-y-4 border-t pt-4">
+            <h3 className="font-semibold text-lg flex items-center gap-2">
+              🎯 Difficulty Base Points
+            </h3>
+            <div className="grid grid-cols-4 gap-4">
+              <div className="space-y-2">
+                <Label>🟢 Easy</Label>
+                <Input
+                  type="number"
+                  value={formData.easy_base_points}
+                  onChange={(e) => setFormData({ ...formData, easy_base_points: Number(e.target.value) })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>🟡 Moderate</Label>
+                <Input
+                  type="number"
+                  value={formData.moderate_base_points}
+                  onChange={(e) => setFormData({ ...formData, moderate_base_points: Number(e.target.value) })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>🟠 Hard</Label>
+                <Input
+                  type="number"
+                  value={formData.hard_base_points}
+                  onChange={(e) => setFormData({ ...formData, hard_base_points: Number(e.target.value) })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>🔴 Very Hard</Label>
+                <Input
+                  type="number"
+                  value={formData.very_hard_base_points}
+                  onChange={(e) => setFormData({ ...formData, very_hard_base_points: Number(e.target.value) })}
+                />
+              </div>
+            </div>
+          </div>
+
           {/* Difficulty Bonuses */}
           <div className="space-y-4 border-t pt-4">
             <h3 className="font-semibold text-lg flex items-center gap-2">
@@ -236,6 +307,47 @@ export default function PerformanceTemplateModal({
                   step="0.1"
                   value={(formData.very_hard_difficulty_bonus * 100).toFixed(1)}
                   onChange={(e) => setFormData({ ...formData, very_hard_difficulty_bonus: Number(e.target.value) / 100 })}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Difficulty Grace Hours */}
+          <div className="space-y-4 border-t pt-4">
+            <h3 className="font-semibold text-lg flex items-center gap-2">
+              ⏱️ Difficulty-Based Grace Hours
+            </h3>
+            <div className="grid grid-cols-4 gap-4">
+              <div className="space-y-2">
+                <Label>🟢 Easy (hrs)</Label>
+                <Input
+                  type="number"
+                  value={formData.easy_grace_hours}
+                  onChange={(e) => setFormData({ ...formData, easy_grace_hours: Number(e.target.value) })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>🟡 Moderate (hrs)</Label>
+                <Input
+                  type="number"
+                  value={formData.moderate_grace_hours}
+                  onChange={(e) => setFormData({ ...formData, moderate_grace_hours: Number(e.target.value) })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>🟠 Hard (hrs)</Label>
+                <Input
+                  type="number"
+                  value={formData.hard_grace_hours}
+                  onChange={(e) => setFormData({ ...formData, hard_grace_hours: Number(e.target.value) })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>🔴 Very Hard (hrs)</Label>
+                <Input
+                  type="number"
+                  value={formData.very_hard_grace_hours}
+                  onChange={(e) => setFormData({ ...formData, very_hard_grace_hours: Number(e.target.value) })}
                 />
               </div>
             </div>
@@ -338,12 +450,30 @@ export default function PerformanceTemplateModal({
                 />
               </div>
               <div className="space-y-2">
+                <Label>25-49%</Label>
+                <Input
+                  type="number"
+                  step="0.05"
+                  value={formData.ontime_rate_25_factor}
+                  onChange={(e) => setFormData({ ...formData, ontime_rate_25_factor: Number(e.target.value) })}
+                />
+              </div>
+              <div className="space-y-2">
                 <Label>&lt;50%</Label>
                 <Input
                   type="number"
                   step="0.05"
                   value={formData.ontime_rate_below_50_factor}
                   onChange={(e) => setFormData({ ...formData, ontime_rate_below_50_factor: Number(e.target.value) })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>&lt;25%</Label>
+                <Input
+                  type="number"
+                  step="0.05"
+                  value={formData.ontime_rate_below_25_factor}
+                  onChange={(e) => setFormData({ ...formData, ontime_rate_below_25_factor: Number(e.target.value) })}
                 />
               </div>
             </div>
