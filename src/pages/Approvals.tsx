@@ -151,6 +151,7 @@ const Approvals = () => {
                   approval={approval}
                   onApprove={approveRequest}
                   onReject={rejectRequest}
+                  onEdit={updateTaskBeforeApproval}
                 />
               ))
             )}
@@ -168,6 +169,7 @@ const Approvals = () => {
                   approval={approval}
                   onApprove={approveRequest}
                   onReject={rejectRequest}
+                  onEdit={updateTaskBeforeApproval}
                 />
               ))
             )}

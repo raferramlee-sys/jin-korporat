@@ -3,7 +3,11 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
-import { CheckCircle, XCircle, Calendar, User, AlertCircle, Edit } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CheckCircle, XCircle, Calendar, User, AlertCircle, Edit, Clock } from "lucide-react";
 import { format } from "date-fns";
 
 interface ApprovalCardProps {
@@ -17,6 +21,14 @@ const ApprovalCard = ({ approval, onApprove, onReject, onEdit }: ApprovalCardPro
   const [showRejectInput, setShowRejectInput] = useState(false);
   const [rejectNotes, setRejectNotes] = useState("");
   const [reviewNotes, setReviewNotes] = useState("");
+  const [showEditDialog, setShowEditDialog] = useState(false);
+  const [editData, setEditData] = useState({
+    title: "",
+    description: "",
+    priority: "",
+    due_date: "",
+    department: "",
+  });
 
   const getApprovalTypeLabel = (type: string) => {
     switch (type) {
@@ -41,18 +53,52 @@ const ApprovalCard = ({ approval, onApprove, onReject, onEdit }: ApprovalCardPro
   const taskData = approval.requested_data || {};
   const isDependencyRequest = taskData.dependency_request === true;
 
+  const handleEditClick = () => {
+    setEditData({
+      title: taskData.title || "",
+      description: taskData.description || "",
+      priority: taskData.priority || "medium",
+      due_date: taskData.due_date ? format(new Date(taskData.due_date), "yyyy-MM-dd'T'HH:mm") : "",
+      department: taskData.department || "",
+    });
+    setShowEditDialog(true);
+  };
+
+  const handleSaveEdit = () => {
+    if (onEdit) {
+      const updatedData: any = {
+        title: editData.title,
+        description: editData.description,
+        priority: editData.priority,
+        department: editData.department,
+      };
+      
+      if (editData.due_date) {
+        updatedData.due_date = new Date(editData.due_date).toISOString();
+      }
+      
+      onEdit(approval.id, updatedData);
+      setShowEditDialog(false);
+    }
+  };
+
   return (
     <Card className="glass p-4 space-y-3">
       {/* Header */}
       <div className="flex items-start justify-between">
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge className={getApprovalTypeColor(approval.approval_type)}>
               {isDependencyRequest ? "🔗 Dependency Request" : getApprovalTypeLabel(approval.approval_type)}
             </Badge>
             <Badge variant="outline" className="text-xs">
               {approval.task_type === 'project' ? 'Project' : 'Routine'}
             </Badge>
+            {approval.task_type === 'routine' && taskData.cycle_type && (
+              <Badge variant="outline" className="text-xs capitalize">
+                🔄 {taskData.cycle_type.replace('_', ' ')}
+              </Badge>
+            )}
           </div>
           <h3 className="font-semibold text-foreground">
             {isDependencyRequest ? `Dependency: ${taskData.dependency_name}` : (taskData.title || "Untitled Task")}
@@ -64,6 +110,34 @@ const ApprovalCard = ({ approval, onApprove, onReject, onEdit }: ApprovalCardPro
           {approval.status}
         </Badge>
       </div>
+
+      {/* Created & Due Date Display */}
+      <div className="flex flex-wrap gap-4 text-xs bg-muted/30 rounded-md p-2">
+        <div className="flex items-center gap-1">
+          <Calendar className="w-3 h-3 text-blue-400" />
+          <span className="text-muted-foreground">Created:</span>
+          <span>{format(new Date(approval.created_at), "MMM dd, yyyy HH:mm")}</span>
+        </div>
+        {taskData.due_date && (
+          <div className="flex items-center gap-1">
+            <Clock className="w-3 h-3 text-orange-400" />
+            <span className="text-muted-foreground">Due:</span>
+            <span>{format(new Date(taskData.due_date), "MMM dd, yyyy HH:mm")}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Cycle Config for Routine Tasks */}
+      {approval.task_type === 'routine' && taskData.cycle_config && (
+        <div className="flex flex-wrap items-center gap-3 text-xs bg-blue-500/10 rounded-md p-2">
+          {taskData.cycle_config.reset_time && (
+            <span className="text-blue-400">⏰ Reset: {taskData.cycle_config.reset_time}</span>
+          )}
+          {taskData.cycle_config.due_time && (
+            <span className="text-orange-400">⏰ Due: {taskData.cycle_config.due_time}</span>
+          )}
+        </div>
+      )}
 
       {/* Task Details */}
       <div className="space-y-2 text-sm">
@@ -155,6 +229,16 @@ const ApprovalCard = ({ approval, onApprove, onReject, onEdit }: ApprovalCardPro
           <div className="flex gap-2">
             {!showRejectInput ? (
               <>
+                {onEdit && !isDependencyRequest && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={handleEditClick}
+                  >
+                    <Edit className="w-4 h-4 mr-1" />
+                    Edit
+                  </Button>
+                )}
                 <Button
                   size="sm"
                   variant="default"
@@ -219,6 +303,73 @@ const ApprovalCard = ({ approval, onApprove, onReject, onEdit }: ApprovalCardPro
           )}
         </div>
       )}
+
+      {/* Edit Dialog */}
+      <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Edit Task Before Approval</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="edit-title">Title</Label>
+              <Input
+                id="edit-title"
+                value={editData.title}
+                onChange={(e) => setEditData({ ...editData, title: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label htmlFor="edit-description">Description</Label>
+              <Textarea
+                id="edit-description"
+                value={editData.description}
+                onChange={(e) => setEditData({ ...editData, description: e.target.value })}
+                rows={3}
+              />
+            </div>
+            <div>
+              <Label htmlFor="edit-priority">Priority</Label>
+              <Select
+                value={editData.priority}
+                onValueChange={(value) => setEditData({ ...editData, priority: value })}
+              >
+                <SelectTrigger id="edit-priority">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="low">Low</SelectItem>
+                  <SelectItem value="medium">Medium</SelectItem>
+                  <SelectItem value="high">High</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="edit-due-date">Due Date</Label>
+              <Input
+                id="edit-due-date"
+                type="datetime-local"
+                value={editData.due_date}
+                onChange={(e) => setEditData({ ...editData, due_date: e.target.value })}
+              />
+            </div>
+            <div>
+              <Label htmlFor="edit-department">Department</Label>
+              <Input
+                id="edit-department"
+                value={editData.department}
+                onChange={(e) => setEditData({ ...editData, department: e.target.value })}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowEditDialog(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleSaveEdit}>Save Changes</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 };
