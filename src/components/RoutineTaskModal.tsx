@@ -556,19 +556,21 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
             </datalist>
           </div>
 
-          <div>
-            <Label>Progress: {formData.progress}%</Label>
-            <Slider
-              value={[formData.progress]}
-              onValueChange={(value) => setFormData({ ...formData, progress: value[0] })}
-              max={100}
-              step={5}
-              className="cursor-pointer pointer-events-auto mt-2"
-            />
-            <p className="text-xs text-muted-foreground mt-1">
-              0% = To Do, 1-99% = In Progress, 100% = Done
-            </p>
-          </div>
+          {task && (
+            <div>
+              <Label>Progress: {formData.progress}%</Label>
+              <Slider
+                value={[formData.progress]}
+                onValueChange={(value) => setFormData({ ...formData, progress: value[0] })}
+                max={100}
+                step={5}
+                className="cursor-pointer pointer-events-auto mt-2"
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                0% = To Do, 1-99% = In Progress, 100% = Done
+              </p>
+            </div>
+          )}
 
           {/* Cycle Configuration */}
           {formData.cycleType === "daily" && (
