@@ -568,6 +568,7 @@ export type Database = {
           follow_up_interval_days: number | null
           has_third_party_dependency: boolean | null
           id: string
+          last_followup_reminder_sent: string | null
           last_reset_date: string | null
           next_reset_date: string
           priority: Database["public"]["Enums"]["task_priority"] | null
@@ -603,6 +604,7 @@ export type Database = {
           follow_up_interval_days?: number | null
           has_third_party_dependency?: boolean | null
           id?: string
+          last_followup_reminder_sent?: string | null
           last_reset_date?: string | null
           next_reset_date: string
           priority?: Database["public"]["Enums"]["task_priority"] | null
@@ -638,6 +640,7 @@ export type Database = {
           follow_up_interval_days?: number | null
           has_third_party_dependency?: boolean | null
           id?: string
+          last_followup_reminder_sent?: string | null
           last_reset_date?: string | null
           next_reset_date?: string
           priority?: Database["public"]["Enums"]["task_priority"] | null
@@ -852,6 +855,7 @@ export type Database = {
           follow_up_interval_days: number | null
           has_third_party_dependency: boolean | null
           id: string
+          last_followup_reminder_sent: string | null
           priority: Database["public"]["Enums"]["task_priority"] | null
           progress: number | null
           requires_completion_approval: boolean | null
@@ -883,6 +887,7 @@ export type Database = {
           follow_up_interval_days?: number | null
           has_third_party_dependency?: boolean | null
           id?: string
+          last_followup_reminder_sent?: string | null
           priority?: Database["public"]["Enums"]["task_priority"] | null
           progress?: number | null
           requires_completion_approval?: boolean | null
@@ -914,6 +919,7 @@ export type Database = {
           follow_up_interval_days?: number | null
           has_third_party_dependency?: boolean | null
           id?: string
+          last_followup_reminder_sent?: string | null
           priority?: Database["public"]["Enums"]["task_priority"] | null
           progress?: number | null
           requires_completion_approval?: boolean | null

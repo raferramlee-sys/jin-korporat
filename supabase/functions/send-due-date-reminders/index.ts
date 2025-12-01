@@ -22,13 +22,14 @@ serve(async (req) => {
     const now = new Date();
     const in24Hours = new Date(now.getTime() + 24 * 60 * 60 * 1000);
 
-    // Check project tasks
+    // Check project tasks (exclude approved third-party dependencies)
     const { data: projectTasks, error: projectError } = await supabase
       .from("tasks")
-      .select("id, title, description, assignees, due_date, priority, department")
+      .select("id, title, description, assignees, due_date, priority, department, dependency_status")
       .eq("due_date_reminder_sent", false)
       .neq("status", "done")
       .neq("priority", "reminder")
+      .not("dependency_status", "eq", "approved")
       .gte("due_date", now.toISOString())
       .lte("due_date", in24Hours.toISOString());
 

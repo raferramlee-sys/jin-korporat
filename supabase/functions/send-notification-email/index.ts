@@ -18,6 +18,40 @@ const getEmailTemplate = (type: string, data: any) => {
   const appUrl = Deno.env.get("SUPABASE_URL")?.replace(".supabase.co", "") || "https://your-app.com";
   
   const templates: Record<string, { subject: string; html: string }> = {
+    third_party_followup: {
+      subject: `📞 Follow-up Reminder: ${data.thirdPartyName}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);">
+          <div style="background: white; border-radius: 12px; padding: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
+            <h1 style="color: #3b82f6; margin-bottom: 10px;">📞 Follow-up Reminder</h1>
+            <p style="color: #666; font-size: 14px; margin-bottom: 20px;">Jin Korporat Task Management</p>
+            
+            <p style="color: #333; margin-bottom: 15px;">Hi <strong>${data.userName}</strong>,</p>
+            
+            <p style="color: #666; margin-bottom: 15px;">It's time to follow up on a task that's waiting on a third party.</p>
+            
+            <div style="background: #eff6ff; border-left: 4px solid #3b82f6; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+              <h2 style="color: #333; font-size: 18px; margin-bottom: 10px;">${data.taskTitle}</h2>
+              <p style="color: #666; margin-bottom: 10px;"><strong>Waiting on:</strong> ${data.thirdPartyName}</p>
+              <p style="color: #666; margin-bottom: 10px;"><strong>Priority:</strong> ${data.priority?.toUpperCase() || 'MEDIUM'}</p>
+              ${data.department ? `<p style="color: #666; margin-bottom: 10px;"><strong>Department:</strong> ${data.department}</p>` : ''}
+              ${data.dueDate ? `<p style="color: #666;"><strong>Due Date:</strong> ${new Date(data.dueDate).toLocaleDateString()}</p>` : ''}
+            </div>
+
+            <p style="color: #3b82f6; font-weight: bold; margin-bottom: 15px;">📞 Action Required: Please contact ${data.thirdPartyName} to check on the status and provide any necessary updates in the system.</p>
+
+            <p style="color: #666; margin-bottom: 20px;">Keep the project moving forward by staying in touch with your third parties!</p>
+            
+            <a href="${appUrl}" style="display: inline-block; background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; padding: 12px 30px; text-decoration: none; border-radius: 8px; font-weight: bold; margin-bottom: 20px;">View Task</a>
+            
+            <p style="color: #999; font-size: 12px; margin-top: 20px; border-top: 1px solid #eee; padding-top: 15px;">
+              This is an automated reminder from Jin Korporat Task Management System.
+            </p>
+          </div>
+        </div>
+      `,
+    },
+    
     task_assigned: {
       subject: `📋 New Task Assigned: ${data.task_title}`,
       html: `

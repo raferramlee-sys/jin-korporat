@@ -8,3 +8,6 @@ verify_jwt = false
 
 [functions.send-overdue-alerts]
 verify_jwt = false
+
+[functions.send-third-party-followup-reminders]
+verify_jwt = false

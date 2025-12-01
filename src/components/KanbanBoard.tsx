@@ -21,6 +21,8 @@ interface Task {
   department?: string;
   tags?: string[];
   created_at?: string;
+  has_third_party_dependency?: boolean;
+  dependency_status?: string;
 }
 
 interface KanbanBoardProps {
@@ -78,10 +80,16 @@ const KanbanBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange, 
   };
 
   const filteredTasks = filterTasks(tasks);
-  const todoTasks = filteredTasks.filter((t) => t.status === "todo" || t.progress === 0);
-  const inProgressTasks = filteredTasks.filter((t) => t.status === "in_progress" || (t.progress! > 0 && t.progress! < 100));
-  const doneTasks = filteredTasks.filter((t) => t.status === "done" || t.progress === 100);
-  const thirdPartyTasks = filteredTasks.filter((t) => t.status === "third_party");
+  
+  // Exclude approved third-party tasks - they appear in Routine Reminder column
+  const nonThirdPartyTasks = filteredTasks.filter(t => 
+    !(t.has_third_party_dependency === true && t.dependency_status === 'approved')
+  );
+  
+  const todoTasks = nonThirdPartyTasks.filter((t) => t.status === "todo" || t.progress === 0);
+  const inProgressTasks = nonThirdPartyTasks.filter((t) => t.status === "in_progress" || (t.progress! > 0 && t.progress! < 100));
+  const doneTasks = nonThirdPartyTasks.filter((t) => t.status === "done" || t.progress === 100);
+  const thirdPartyTasks = nonThirdPartyTasks.filter((t) => t.status === "third_party");
 
   const handleCopyAllTasks = async () => {
     const text = formatAllTasksForClipboard(filteredTasks, "project", "Project Management");
