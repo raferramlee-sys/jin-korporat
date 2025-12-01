@@ -290,7 +290,9 @@ const Index = () => {
           ) : (
             <RoutineBoard
               tasks={routineTasks}
+              thirdPartyProjectTasks={thirdPartyProjectTasks}
               onTaskClick={handleTaskClick}
+              onProjectTaskClick={handleTaskClick}
               onAddTask={() => {
                 setSelectedTask(null);
                 setEditingRoutineTask(null);
