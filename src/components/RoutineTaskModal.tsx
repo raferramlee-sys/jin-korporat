@@ -69,7 +69,7 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
         description: task.description || "",
         priority: task.priority || "medium",
         difficulty: task.difficulty || "moderate",
-        cycleType: task.cycle_type || "daily",
+        cycleType: task.cycle_type || task.cycleType || "daily",
         resetTime: config.reset_time || "08:00",
         dueTime: config.due_time || "17:00",
         resetDay: config.reset_day?.toString() || "1",
