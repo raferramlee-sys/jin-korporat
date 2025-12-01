@@ -637,6 +637,7 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
             </div>
           )}
 
+        {task && (
           <div>
             <Label>Progress: {formData.progress}%</Label>
             <Slider
@@ -650,6 +651,7 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
               0% = To Do, 1-99% = In Progress, 100% = Done
             </p>
           </div>
+        )}
 
           <div>
             <Label htmlFor="tags">Tags (comma-separated)</Label>
