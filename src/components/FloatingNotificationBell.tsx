@@ -40,6 +40,8 @@ export const FloatingNotificationBell = () => {
         return "✅";
       case "approval_rejected":
         return "❌";
+      case "due_date_reminder":
+        return "⏰";
       default:
         return "🔔";
     }

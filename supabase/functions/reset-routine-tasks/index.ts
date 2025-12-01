@@ -135,6 +135,7 @@ serve(async (req) => {
           last_reset_date: now,
           next_reset_date: nextReset.toISOString(),
           due_date: dueDate.toISOString(),
+          due_date_reminder_sent: false,
         })
         .eq("id", task.id);
 
