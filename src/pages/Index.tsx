@@ -210,6 +210,10 @@ const Index = () => {
       ...task, 
       title: `${task.title} (Copy)`,
       id: undefined, // Remove ID so it creates a new task
+      // Map camelCase to snake_case
+      due_date: task.dueDate || task.due_date,
+      requires_completion_approval: task.requiresCompletionApproval ?? task.requires_completion_approval ?? false,
+      has_third_party_dependency: task.hasDependency ?? task.has_third_party_dependency ?? false,
     };
     setDuplicateProjectTask(duplicatedTask);
     setSelectedTask(duplicatedTask);
@@ -221,6 +225,11 @@ const Index = () => {
       ...task, 
       title: `${task.title} (Copy)`,
       id: undefined, // Remove ID so it creates a new task
+      // Map camelCase to snake_case
+      cycle_type: task.cycleType || task.cycle_type || "daily",
+      due_date: task.dueDate || task.due_date,
+      next_reset_date: task.nextResetDate || task.next_reset_date,
+      requires_completion_approval: task.requiresCompletionApproval ?? task.requires_completion_approval ?? false,
     };
     setDuplicateRoutineTask(duplicatedTask);
     setEditingRoutineTask(duplicatedTask);
