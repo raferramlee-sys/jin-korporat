@@ -333,8 +333,45 @@ const ProjectTaskModal = ({ open, onClose, task, onSave }: ProjectTaskModalProps
         }
 
         if (task) {
-          taskData.id = task.id;
-          onSave(taskData); // Update existing task
+          // Editing existing task
+          if (isAdmin) {
+            // Admin: direct update
+            taskData.id = task.id;
+            onSave(taskData);
+          } else {
+            // Non-admin: create approval request
+            const { error: approvalError } = await supabase
+              .from("task_approvals")
+              .insert([{
+                task_id: task.id,
+                task_type: 'project',
+                approval_type: 'task_edit',
+                requested_by: user.id,
+                original_data: {
+                  title: task.title,
+                  description: task.description,
+                  priority: task.priority,
+                  difficulty: task.difficulty,
+                  due_date: task.due_date,
+                  assignees: task.assignees,
+                  department: task.department,
+                  tags: task.tags,
+                  requires_completion_approval: task.requires_completion_approval,
+                },
+                requested_data: taskData,
+                reason: 'Task edit request',
+              }]);
+
+            if (approvalError) throw approvalError;
+
+            toast({
+              title: "Edit submitted for approval",
+              description: "Your changes are awaiting admin approval.",
+            });
+            
+            onClose();
+            return;
+          }
         } else {
           // Insert new task
           const { data: newTask, error: insertError } = await supabase

@@ -1229,6 +1229,7 @@ export type Database = {
         | "due_date_change"
         | "completion"
         | "due_date_extension"
+        | "task_edit"
       cycle_type:
         | "daily"
         | "weekly"
@@ -1380,6 +1381,7 @@ export const Constants = {
         "due_date_change",
         "completion",
         "due_date_extension",
+        "task_edit",
       ],
       cycle_type: [
         "daily",
