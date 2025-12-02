@@ -36,6 +36,7 @@ const ApprovalCard = ({ approval, onApprove, onReject, onEdit }: ApprovalCardPro
       case "due_date_change": return "Due Date Change";
       case "completion": return "Task Completion";
       case "due_date_extension": return "Due Date Extension";
+      case "task_edit": return "Task Edit";
       default: return type;
     }
   };
@@ -46,6 +47,7 @@ const ApprovalCard = ({ approval, onApprove, onReject, onEdit }: ApprovalCardPro
       case "due_date_change": return "bg-yellow-500/20 text-yellow-400";
       case "completion": return "bg-green-500/20 text-green-400";
       case "due_date_extension": return "bg-orange-500/20 text-orange-400";
+      case "task_edit": return "bg-purple-500/20 text-purple-400";
       default: return "bg-muted/20 text-muted-foreground";
     }
   };

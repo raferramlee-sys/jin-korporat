@@ -320,16 +320,55 @@ const RoutineTaskModal = ({ open, onClose, onSave, task }: RoutineTaskModalProps
       };
 
       if (task) {
-        const { error } = await supabase
-          .from("routine_tasks")
-          .update(taskData)
-          .eq("id", task.id);
-        if (error) throw error;
-        
-        toast({
-          title: "Success",
-          description: "Routine task updated successfully",
-        });
+        // Editing existing task
+        if (isAdmin) {
+          // Admin: direct update
+          const { error } = await supabase
+            .from("routine_tasks")
+            .update(taskData)
+            .eq("id", task.id);
+          if (error) throw error;
+          
+          toast({
+            title: "Success",
+            description: "Routine task updated successfully",
+          });
+        } else {
+          // Non-admin: create approval request
+          const { error: approvalError } = await supabase
+            .from("task_approvals")
+            .insert([{
+              task_id: task.id,
+              task_type: 'routine',
+              approval_type: 'task_edit',
+              requested_by: user.id,
+              original_data: {
+                title: task.title,
+                description: task.description,
+                priority: task.priority,
+                difficulty: task.difficulty,
+                cycle_type: task.cycle_type,
+                cycle_config: task.cycle_config,
+                due_date: task.due_date,
+                assignees: task.assignees,
+                department: task.department,
+                tags: task.tags,
+                requires_completion_approval: task.requires_completion_approval,
+              },
+              requested_data: taskData,
+              reason: 'Routine task edit request',
+            }]);
+
+          if (approvalError) throw approvalError;
+
+          toast({
+            title: "Edit submitted for approval",
+            description: "Your changes are awaiting admin approval.",
+          });
+          
+          onClose();
+          return;
+        }
       } else {
         const { data: newTask, error: insertError } = await supabase
           .from("routine_tasks")

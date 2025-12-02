@@ -28,6 +28,7 @@ const Approvals = () => {
   const taskCreationApprovals = filteredApprovals.filter(a => a.approval_type === 'task_creation');
   const dueDateApprovals = filteredApprovals.filter(a => a.approval_type === 'due_date_extension');
   const completionApprovals = filteredApprovals.filter(a => a.approval_type === 'completion');
+  const taskEditApprovals = filteredApprovals.filter(a => a.approval_type === 'task_edit');
   const allApprovals = filteredApprovals;
 
   if (loading) {
@@ -76,6 +77,7 @@ const Approvals = () => {
           <SelectContent>
             <SelectItem value="all">All Types</SelectItem>
             <SelectItem value="task_creation">Task Creation</SelectItem>
+            <SelectItem value="task_edit">Task Edit</SelectItem>
             <SelectItem value="due_date_extension">Due Date Extension</SelectItem>
             <SelectItem value="completion">Completion</SelectItem>
           </SelectContent>
@@ -90,6 +92,9 @@ const Approvals = () => {
           </TabsTrigger>
           <TabsTrigger value="task_creation">
             Task Creations ({taskCreationApprovals.length})
+          </TabsTrigger>
+          <TabsTrigger value="task_edits">
+            Task Edits ({taskEditApprovals.length})
           </TabsTrigger>
           <TabsTrigger value="due_dates">
             Due Date Changes ({dueDateApprovals.length})
@@ -128,6 +133,24 @@ const Approvals = () => {
               </div>
             ) : (
               taskCreationApprovals.map((approval) => (
+                <ApprovalCard
+                  key={approval.id}
+                  approval={approval}
+                  onApprove={approveRequest}
+                  onReject={rejectRequest}
+                  onEdit={updateTaskBeforeApproval}
+                />
+              ))
+            )}
+          </TabsContent>
+
+          <TabsContent value="task_edits" className="space-y-3 m-0">
+            {taskEditApprovals.length === 0 ? (
+              <div className="text-center py-12 text-muted-foreground">
+                <p>No task edit approvals</p>
+              </div>
+            ) : (
+              taskEditApprovals.map((approval) => (
                 <ApprovalCard
                   key={approval.id}
                   approval={approval}

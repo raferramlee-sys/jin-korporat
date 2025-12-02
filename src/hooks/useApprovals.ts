@@ -118,6 +118,15 @@ export const useApprovals = () => {
           .eq("id", approval.task_id);
 
         if (taskError) throw taskError;
+      } else if (approval.approval_type === 'task_edit') {
+        // Apply requested changes to the task
+        const table = approval.task_type === 'project' ? 'tasks' : 'routine_tasks';
+        const { error: taskError } = await supabase
+          .from(table)
+          .update(approval.requested_data)
+          .eq("id", approval.task_id);
+
+        if (taskError) throw taskError;
       }
 
       toast({
