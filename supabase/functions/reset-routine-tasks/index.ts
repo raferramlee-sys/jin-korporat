@@ -102,17 +102,41 @@ serve(async (req) => {
           break;
         }
         case "monthly": {
+          const resetDay = config.reset_date || config.reset_day || 1;
+          const dueDay = config.due_date || config.due_day || 1;
+          
+          if (config.reset_time) {
+            const [resetHour, resetMin] = config.reset_time.split(":").map(Number);
+            nextReset.setHours(resetHour, resetMin, 0, 0);
+          }
+          if (config.due_time) {
+            const [dueHour, dueMin] = config.due_time.split(":").map(Number);
+            dueDate.setHours(dueHour, dueMin, 0, 0);
+          }
+          
           nextReset.setMonth(nextReset.getMonth() + 1);
-          nextReset.setDate(config.reset_date);
+          nextReset.setDate(resetDay);
           dueDate.setMonth(dueDate.getMonth() + 1);
-          dueDate.setDate(config.due_date);
+          dueDate.setDate(dueDay);
           break;
         }
         case "quarterly": {
+          const resetDay = config.reset_date || config.reset_day || 1;
+          const dueDay = config.due_date || config.due_day || 1;
+          
+          if (config.reset_time) {
+            const [resetHour, resetMin] = config.reset_time.split(":").map(Number);
+            nextReset.setHours(resetHour, resetMin, 0, 0);
+          }
+          if (config.due_time) {
+            const [dueHour, dueMin] = config.due_time.split(":").map(Number);
+            dueDate.setHours(dueHour, dueMin, 0, 0);
+          }
+          
           nextReset.setMonth(nextReset.getMonth() + 3);
-          nextReset.setDate(config.reset_date);
+          nextReset.setDate(resetDay);
           dueDate.setMonth(dueDate.getMonth() + 3);
-          dueDate.setDate(config.due_date);
+          dueDate.setDate(dueDay);
           break;
         }
         case "yearly": {
@@ -124,6 +148,12 @@ serve(async (req) => {
           dueDate.setDate(config.due_month_date);
           break;
         }
+      }
+
+      // Validate calculated dates before using
+      if (isNaN(nextReset.getTime()) || isNaN(dueDate.getTime())) {
+        console.error(`Invalid date calculated for task ${task.id}. Config:`, JSON.stringify(config));
+        continue;
       }
 
       // Update the task
