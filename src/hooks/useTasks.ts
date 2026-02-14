@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
@@ -7,11 +7,14 @@ export const useTasks = () => {
   const [pendingTasks, setPendingTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isMountedRef = useRef(true);
+  const hasFetchedRef = useRef(false);
 
-  const fetchTasks = async () => {
+  const fetchTasks = useCallback(async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!user || !isMountedRef.current) return;
 
       const { data, error } = await supabase
         .from("tasks")
@@ -20,6 +23,7 @@ export const useTasks = () => {
         .order("created_at", { ascending: false });
 
       if (error) throw error;
+      if (!isMountedRef.current) return;
       setTasks(data || []);
 
       // Fetch pending tasks
@@ -29,17 +33,29 @@ export const useTasks = () => {
         .eq("approval_status", "pending")
         .order("created_at", { ascending: false });
 
-      if (!pendingError) setPendingTasks(pending || []);
+      if (!pendingError && isMountedRef.current) setPendingTasks(pending || []);
     } catch (error: any) {
-      toast({
-        variant: "destructive",
-        title: "Error fetching tasks",
-        description: error.message,
-      });
+      if (isMountedRef.current) {
+        toast({
+          variant: "destructive",
+          title: "Error fetching tasks",
+          description: error.message,
+        });
+      }
     } finally {
-      setLoading(false);
+      if (isMountedRef.current) setLoading(false);
     }
-  };
+  }, [toast]);
+
+  // Debounced version for real-time events
+  const debouncedFetchTasks = useCallback(() => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+    debounceTimerRef.current = setTimeout(() => {
+      fetchTasks();
+    }, 500);
+  }, [fetchTasks]);
 
   const createTask = async (taskData: any) => {
     try {
@@ -161,15 +177,15 @@ export const useTasks = () => {
   };
 
   useEffect(() => {
+    isMountedRef.current = true;
     fetchTasks();
+    hasFetchedRef.current = true;
 
-    // Listen for auth state changes - refetch when session is restored/user logs in
+    // Listen for auth state changes - only refetch on genuine sign-in
     const { data: { subscription: authSubscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
-        if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') {
-          if (session) {
-            fetchTasks();
-          }
+        if (event === 'SIGNED_IN' && session && hasFetchedRef.current) {
+          debouncedFetchTasks();
         }
       }
     );
@@ -184,12 +200,16 @@ export const useTasks = () => {
           table: "tasks",
         },
         () => {
-          fetchTasks();
+          debouncedFetchTasks();
         }
       )
       .subscribe();
 
     return () => {
+      isMountedRef.current = false;
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
       authSubscription.unsubscribe();
       channel.unsubscribe();
     };
