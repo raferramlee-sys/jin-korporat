@@ -432,6 +432,8 @@ const Index = () => {
         onStatusChange={handleRoutineStatusChange}
         onDelete={handleDelete}
         onEdit={handleEdit}
+        onProgressUpdate={(taskId, updates) => updateTask(taskId, updates)}
+        onRoutineProgressUpdate={updateTaskStatus}
       />
 
       <UserProfileDialog

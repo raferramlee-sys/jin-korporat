@@ -5,8 +5,6 @@ import { Slider } from "./ui/slider";
 import { Label } from "./ui/label";
 import { Calendar, Users, Zap, TrendingUp, Trash2 } from "lucide-react";
 import { format } from "date-fns";
-import { useTasks } from "@/hooks/useTasks";
-import { useRoutineTasks } from "@/hooks/useRoutineTasks";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "./ui/alert-dialog";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,6 +16,8 @@ interface TaskDetailsModalProps {
   onStatusChange: (status: string) => void;
   onDelete: () => void;
   onEdit: () => void;
+  onProgressUpdate?: (taskId: string, updates: any) => void;
+  onRoutineProgressUpdate?: (taskId: string, status: "todo" | "in_progress" | "done", progress?: number) => void;
 }
 
 const TaskDetailsModal = ({
@@ -27,9 +27,9 @@ const TaskDetailsModal = ({
   onStatusChange,
   onDelete,
   onEdit,
+  onProgressUpdate,
+  onRoutineProgressUpdate,
 }: TaskDetailsModalProps) => {
-  const { updateTask } = useTasks();
-  const { updateTaskStatus } = useRoutineTasks();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
 
@@ -65,9 +65,9 @@ const TaskDetailsModal = ({
     if (newProgress === 100) newStatus = "done";
 
     if (isRoutineTask) {
-      await updateTaskStatus(task.id, newStatus as "todo" | "in_progress" | "done", newProgress);
+      onRoutineProgressUpdate?.(task.id, newStatus as "todo" | "in_progress" | "done", newProgress);
     } else {
-      await updateTask(task.id, { progress: newProgress, status: newStatus });
+      onProgressUpdate?.(task.id, { progress: newProgress, status: newStatus });
     }
   };
 
