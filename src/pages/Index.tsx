@@ -92,9 +92,15 @@ const Index = () => {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-      if (session?.user) {
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      // Only clear user on explicit sign out - ignore transient null sessions
+      // during token refresh to prevent dialog state from being destroyed
+      if (event === 'SIGNED_OUT') {
+        setUser(null);
+        setUserProfile(null);
+        setForcePasswordChange(false);
+      } else if (session?.user) {
+        setUser(session.user);
         checkPasswordChangeRequired(session.user.id);
         fetchUserProfile(session.user.id);
       }
