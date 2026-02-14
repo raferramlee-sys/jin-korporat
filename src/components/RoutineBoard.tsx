@@ -270,12 +270,12 @@ const RoutineBoard = ({ tasks, pendingTasks = [], thirdPartyProjectTasks, onTask
         />
         <div className="flex flex-col md:flex-row gap-4 md:gap-6 min-h-full md:h-full">
           <Column title="To Do" count={todoTasks.length} color="primary" tasks={todoTasks} />
-          <Column title="In Progress" count={inProgressTasks.length} color="secondary" tasks={inProgressTasks} />
-          <Column title="Done" count={doneTasks.length} color="success" tasks={doneTasks} />
-          <Column title="Reminder" count={allReminderItems.length} color="info" tasks={allReminderItems} />
           {pendingTasks.length > 0 && (
             <Column title="Pending Approval" count={pendingTasks.length} color="pending" tasks={pendingTasks} isPending />
           )}
+          <Column title="In Progress" count={inProgressTasks.length} color="secondary" tasks={inProgressTasks} />
+          <Column title="Done" count={doneTasks.length} color="success" tasks={doneTasks} />
+          <Column title="Reminder" count={allReminderItems.length} color="info" tasks={allReminderItems} />
         </div>
       </div>
     </div>

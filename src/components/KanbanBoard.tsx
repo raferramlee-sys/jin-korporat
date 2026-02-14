@@ -149,8 +149,22 @@ const KanbanBoard = ({ tasks, pendingTasks = [], onTaskClick, onAddTask, filters
             onProgressUpdate={onProgressUpdate}
             onDuplicate={onDuplicate}
           />
+          {pendingTasks.length > 0 && (
+            <KanbanColumn 
+              title="Pending Approval" 
+              count={pendingTasks.length} 
+              color="pending" 
+              tasks={pendingTasks}
+              onTaskClick={onTaskClick}
+              onAddTask={onAddTask}
+              onProgressUpdate={onProgressUpdate}
+              onDuplicate={onDuplicate}
+              isPendingColumn
+              onCancelPending={onCancelPending}
+            />
+          )}
           <KanbanColumn 
-            title="In Progress" 
+            title="In Progress"
             count={inProgressTasks.length} 
             color="secondary" 
             tasks={inProgressTasks}
@@ -179,20 +193,6 @@ const KanbanBoard = ({ tasks, pendingTasks = [], onTaskClick, onAddTask, filters
             onProgressUpdate={onProgressUpdate}
             onDuplicate={onDuplicate}
           />
-          {pendingTasks.length > 0 && (
-            <KanbanColumn 
-              title="Pending Approval" 
-              count={pendingTasks.length} 
-              color="pending" 
-              tasks={pendingTasks}
-              onTaskClick={onTaskClick}
-              onAddTask={onAddTask}
-              onProgressUpdate={onProgressUpdate}
-              onDuplicate={onDuplicate}
-              isPendingColumn
-              onCancelPending={onCancelPending}
-            />
-          )}
         </div>
       </div>
     </div>
