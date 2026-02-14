@@ -4,6 +4,7 @@ import { useToast } from "@/hooks/use-toast";
 
 export const useTasks = () => {
   const [tasks, setTasks] = useState<any[]>([]);
+  const [pendingTasks, setPendingTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
@@ -15,11 +16,20 @@ export const useTasks = () => {
       const { data, error } = await supabase
         .from("tasks")
         .select("*")
-        .eq("approval_status", "approved") // Only show approved tasks
+        .eq("approval_status", "approved")
         .order("created_at", { ascending: false });
 
       if (error) throw error;
       setTasks(data || []);
+
+      // Fetch pending tasks
+      const { data: pending, error: pendingError } = await supabase
+        .from("tasks")
+        .select("*")
+        .eq("approval_status", "pending")
+        .order("created_at", { ascending: false });
+
+      if (!pendingError) setPendingTasks(pending || []);
     } catch (error: any) {
       toast({
         variant: "destructive",
@@ -187,6 +197,7 @@ export const useTasks = () => {
 
   return {
     tasks,
+    pendingTasks,
     loading,
     fetchTasks,
     createTask,

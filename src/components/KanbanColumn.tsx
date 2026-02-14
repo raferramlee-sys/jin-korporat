@@ -1,5 +1,7 @@
-import { Plus } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import TaskCard from "./TaskCard";
+import { Badge } from "./ui/badge";
+import { Button } from "./ui/button";
 
 interface Task {
   id: string;
@@ -31,13 +33,17 @@ interface KanbanColumnProps {
   onAddTask: () => void;
   onProgressUpdate?: (id: string, updates: any) => Promise<void>;
   onDuplicate?: (task: any) => void;
+  isPendingColumn?: boolean;
+  onCancelPending?: (taskId: string) => void;
 }
 
-const KanbanColumn = ({ title, count, color = "primary", tasks, onTaskClick, onAddTask, onProgressUpdate, onDuplicate }: KanbanColumnProps) => {
-  const colorClasses = {
+const KanbanColumn = ({ title, count, color = "primary", tasks, onTaskClick, onAddTask, onProgressUpdate, onDuplicate, isPendingColumn, onCancelPending }: KanbanColumnProps) => {
+  const colorClasses: Record<string, string> = {
     primary: "bg-primary/20 text-primary",
     secondary: "bg-secondary/20 text-secondary",
     success: "bg-green-500/20 text-green-400",
+    warning: "bg-yellow-500/20 text-yellow-400",
+    pending: "bg-orange-500/20 text-orange-400",
   };
 
   return (
@@ -62,30 +68,49 @@ const KanbanColumn = ({ title, count, color = "primary", tasks, onTaskClick, onA
       {/* Tasks */}
       <div className="space-y-3 md:flex-1 md:overflow-y-auto mobile-scroll custom-scrollbar pr-2">
         {tasks.map((task) => (
-          <TaskCard 
-            key={task.id} 
-            id={task.id}
-            title={task.title}
-            description={task.description}
-            priority={task.priority}
-            dueDate={task.due_date}
-            updatedAt={task.updated_at}
-            progress={task.progress || 0}
-            assignees={task.assignees}
-            attachments={task.attachments_count}
-            comments={task.comments_count}
-            tags={task.tags}
-            department={task.department}
-            status={task.status}
-            requiresCompletionApproval={task.requires_completion_approval}
-            hasDependency={task.has_third_party_dependency}
-            dependencyName={task.dependency_name}
-            dependencyStatus={task.dependency_status}
-            coverImageUrl={task.cover_image_url}
-            onEdit={() => onTaskClick(task)}
-            onProgressUpdate={onProgressUpdate}
-            onDuplicate={onDuplicate}
-          />
+          <div key={task.id} className="relative">
+            {isPendingColumn && (
+              <div className="absolute -top-1 -right-1 z-10">
+                <Badge variant="outline" className="bg-orange-500/20 text-orange-400 border-orange-500/30 text-[10px]">
+                  Awaiting Approval
+                </Badge>
+              </div>
+            )}
+            <TaskCard 
+              id={task.id}
+              title={task.title}
+              description={task.description}
+              priority={task.priority}
+              dueDate={task.due_date}
+              updatedAt={task.updated_at}
+              progress={task.progress || 0}
+              assignees={task.assignees}
+              attachments={task.attachments_count}
+              comments={task.comments_count}
+              tags={task.tags}
+              department={task.department}
+              status={task.status}
+              requiresCompletionApproval={task.requires_completion_approval}
+              hasDependency={task.has_third_party_dependency}
+              dependencyName={task.dependency_name}
+              dependencyStatus={task.dependency_status}
+              coverImageUrl={task.cover_image_url}
+              onEdit={() => onTaskClick(task)}
+              onProgressUpdate={isPendingColumn ? undefined : onProgressUpdate}
+              onDuplicate={isPendingColumn ? undefined : onDuplicate}
+            />
+            {isPendingColumn && onCancelPending && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full mt-1 text-xs text-destructive hover:text-destructive hover:bg-destructive/10"
+                onClick={() => onCancelPending(task.id)}
+              >
+                <X className="w-3 h-3 mr-1" />
+                Cancel Request
+              </Button>
+            )}
+          </div>
         ))}
       </div>
     </div>

@@ -27,15 +27,17 @@ interface Task {
 
 interface KanbanBoardProps {
   tasks: Task[];
+  pendingTasks?: Task[];
   onTaskClick: (task: Task) => void;
   onAddTask: () => void;
   filters: any;
   onFiltersChange: (filters: any) => void;
   onProgressUpdate?: (id: string, updates: any) => Promise<void>;
   onDuplicate?: (task: any) => void;
+  onCancelPending?: (taskId: string) => void;
 }
 
-const KanbanBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange, onProgressUpdate, onDuplicate }: KanbanBoardProps) => {
+const KanbanBoard = ({ tasks, pendingTasks = [], onTaskClick, onAddTask, filters, onFiltersChange, onProgressUpdate, onDuplicate, onCancelPending }: KanbanBoardProps) => {
   const { toast } = useToast();
   const { reminders, createReminder, updateReminder, deleteReminder } = useReminders("projects");
   const [profiles, setProfiles] = useState<any[]>([]);
@@ -177,6 +179,20 @@ const KanbanBoard = ({ tasks, onTaskClick, onAddTask, filters, onFiltersChange, 
             onProgressUpdate={onProgressUpdate}
             onDuplicate={onDuplicate}
           />
+          {pendingTasks.length > 0 && (
+            <KanbanColumn 
+              title="Pending Approval" 
+              count={pendingTasks.length} 
+              color="pending" 
+              tasks={pendingTasks}
+              onTaskClick={onTaskClick}
+              onAddTask={onAddTask}
+              onProgressUpdate={onProgressUpdate}
+              onDuplicate={onDuplicate}
+              isPendingColumn
+              onCancelPending={onCancelPending}
+            />
+          )}
         </div>
       </div>
     </div>
