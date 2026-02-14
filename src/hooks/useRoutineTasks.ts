@@ -4,6 +4,7 @@ import { useToast } from "@/hooks/use-toast";
 
 export const useRoutineTasks = () => {
   const [tasks, setTasks] = useState<any[]>([]);
+  const [pendingTasks, setPendingTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
@@ -12,15 +13,23 @@ export const useRoutineTasks = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      // RLS policies now handle access control - no need to filter by user_id
       const { data, error } = await supabase
         .from("routine_tasks")
         .select("*")
-        .eq("approval_status", "approved") // Only show approved tasks
+        .eq("approval_status", "approved")
         .order("created_at", { ascending: false });
 
       if (error) throw error;
       setTasks(data || []);
+
+      // Fetch pending tasks for the current user
+      const { data: pending, error: pendingError } = await supabase
+        .from("routine_tasks")
+        .select("*")
+        .eq("approval_status", "pending")
+        .order("created_at", { ascending: false });
+
+      if (!pendingError) setPendingTasks(pending || []);
     } catch (error: any) {
       toast({
         title: "Error",
@@ -158,5 +167,5 @@ export const useRoutineTasks = () => {
     };
   }, []);
 
-  return { tasks, loading, fetchTasks, updateTaskStatus, deleteTask };
+  return { tasks, pendingTasks, loading, fetchTasks, updateTaskStatus, deleteTask };
 };

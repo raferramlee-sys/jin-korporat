@@ -1,4 +1,4 @@
-import { Plus, Copy } from "lucide-react";
+import { Plus, Copy, X } from "lucide-react";
 import { useState, useEffect } from "react";
 import RoutineTaskCard from "./RoutineTaskCard";
 import ReminderBanner from "./ReminderBanner";
@@ -37,6 +37,7 @@ interface RoutineTask {
 
 interface RoutineBoardProps {
   tasks: RoutineTask[];
+  pendingTasks?: RoutineTask[];
   thirdPartyProjectTasks?: any[];
   onTaskClick: (task: RoutineTask) => void;
   onProjectTaskClick?: (task: any) => void;
@@ -45,11 +46,12 @@ interface RoutineBoardProps {
   onFiltersChange: (filters: any) => void;
   onProgressUpdate?: (id: string, status: "todo" | "in_progress" | "done", progress: number) => Promise<void>;
   onDuplicate?: (task: any) => void;
+  onCancelPending?: (taskId: string) => void;
 }
 
 type CycleFilter = "all" | "daily" | "every_3_days" | "weekly" | "monthly" | "quarterly" | "yearly";
 
-const RoutineBoard = ({ tasks, thirdPartyProjectTasks, onTaskClick, onProjectTaskClick, onAddTask, filters, onFiltersChange, onProgressUpdate, onDuplicate }: RoutineBoardProps) => {
+const RoutineBoard = ({ tasks, pendingTasks = [], thirdPartyProjectTasks, onTaskClick, onProjectTaskClick, onAddTask, filters, onFiltersChange, onProgressUpdate, onDuplicate, onCancelPending }: RoutineBoardProps) => {
   const [cycleFilter, setCycleFilter] = useState<CycleFilter>("all");
   const { toast } = useToast();
   const [profiles, setProfiles] = useState<any[]>([]);
@@ -129,12 +131,13 @@ const RoutineBoard = ({ tasks, thirdPartyProjectTasks, onTaskClick, onProjectTas
     }
   };
 
-  const Column = ({ title, count, color, tasks: columnTasks }: any) => {
-    const colorClasses = {
+  const Column = ({ title, count, color, tasks: columnTasks, isPending }: any) => {
+    const colorClasses: Record<string, string> = {
       primary: "bg-primary/20 text-primary",
       secondary: "bg-secondary/20 text-secondary",
       success: "bg-green-500/20 text-green-400",
       info: "bg-blue-500/20 text-blue-400",
+      pending: "bg-orange-500/20 text-orange-400",
     };
 
     return (
@@ -151,39 +154,58 @@ const RoutineBoard = ({ tasks, thirdPartyProjectTasks, onTaskClick, onProjectTas
 
         <div className="space-y-3 md:flex-1 md:overflow-y-auto mobile-scroll custom-scrollbar pr-2">
           {columnTasks.map((task: RoutineTask) => (
-            <RoutineTaskCard
-              key={task.id}
-              id={task.id}
-              title={task.title}
-              description={task.description}
-              priority={task.priority}
-              status={task.status}
-              cycleType={task.cycle_type}
-              dueDate={task.due_date}
-              nextResetDate={task.next_reset_date}
-              updatedAt={task.updated_at}
-              assignees={task.assignees}
-              tags={task.tags}
-              streak={task.streak}
-              totalCompletions={task.total_completions}
-              department={task.department}
-              progress={task.progress || 0}
-              requiresCompletionApproval={task.requires_completion_approval}
-              hasDependency={task.has_third_party_dependency}
-              dependencyName={task.dependency_name}
-              dependencyStatus={task.dependency_status}
-              coverImageUrl={task.cover_image_url}
-              isProjectTask={task._isProjectTask}
-              onEdit={() => {
-                if (task._isProjectTask) {
-                  onProjectTaskClick?.(task);
-                } else {
-                  onTaskClick(task);
-                }
-              }}
-              onProgressUpdate={onProgressUpdate}
-              onDuplicate={onDuplicate}
-            />
+            <div key={task.id} className="relative">
+              {isPending && (
+                <div className="absolute -top-1 -right-1 z-10">
+                  <span className="bg-orange-500/20 text-orange-400 border border-orange-500/30 text-[10px] px-1.5 py-0.5 rounded-full">
+                    Awaiting Approval
+                  </span>
+                </div>
+              )}
+              <RoutineTaskCard
+                id={task.id}
+                title={task.title}
+                description={task.description}
+                priority={task.priority}
+                status={task.status}
+                cycleType={task.cycle_type}
+                dueDate={task.due_date}
+                nextResetDate={task.next_reset_date}
+                updatedAt={task.updated_at}
+                assignees={task.assignees}
+                tags={task.tags}
+                streak={task.streak}
+                totalCompletions={task.total_completions}
+                department={task.department}
+                progress={task.progress || 0}
+                requiresCompletionApproval={task.requires_completion_approval}
+                hasDependency={task.has_third_party_dependency}
+                dependencyName={task.dependency_name}
+                dependencyStatus={task.dependency_status}
+                coverImageUrl={task.cover_image_url}
+                isProjectTask={task._isProjectTask}
+                onEdit={() => {
+                  if (task._isProjectTask) {
+                    onProjectTaskClick?.(task);
+                  } else {
+                    onTaskClick(task);
+                  }
+                }}
+                onProgressUpdate={isPending ? undefined : onProgressUpdate}
+                onDuplicate={isPending ? undefined : onDuplicate}
+              />
+              {isPending && onCancelPending && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full mt-1 text-xs text-destructive hover:text-destructive hover:bg-destructive/10"
+                  onClick={() => onCancelPending(task.id)}
+                >
+                  <X className="w-3 h-3 mr-1" />
+                  Cancel Request
+                </Button>
+              )}
+            </div>
           ))}
         </div>
       </div>
@@ -251,6 +273,9 @@ const RoutineBoard = ({ tasks, thirdPartyProjectTasks, onTaskClick, onProjectTas
           <Column title="In Progress" count={inProgressTasks.length} color="secondary" tasks={inProgressTasks} />
           <Column title="Done" count={doneTasks.length} color="success" tasks={doneTasks} />
           <Column title="Reminder" count={allReminderItems.length} color="info" tasks={allReminderItems} />
+          {pendingTasks.length > 0 && (
+            <Column title="Pending Approval" count={pendingTasks.length} color="pending" tasks={pendingTasks} isPending />
+          )}
         </div>
       </div>
     </div>

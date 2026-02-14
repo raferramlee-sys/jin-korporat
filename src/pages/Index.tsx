@@ -48,8 +48,8 @@ const Index = () => {
     nearDueDate: false,
   });
   
-  const { tasks: routineTasks, fetchTasks: fetchRoutineTasks, updateTaskStatus, deleteTask } = useRoutineTasks();
-  const { tasks: projectTasks, createTask, updateTask, deleteTask: deleteProjectTask, duplicateTask, fetchTasks: fetchProjectTasks } = useTasks();
+  const { tasks: routineTasks, pendingTasks: pendingRoutineTasks, fetchTasks: fetchRoutineTasks, updateTaskStatus, deleteTask } = useRoutineTasks();
+  const { tasks: projectTasks, pendingTasks: pendingProjectTasks, createTask, updateTask, deleteTask: deleteProjectTask, duplicateTask, fetchTasks: fetchProjectTasks } = useTasks();
   const { approvals, pendingCount, approveRequest, rejectRequest } = useApprovals();
   const { isAdmin } = useUserRole();
 
@@ -251,6 +251,27 @@ const Index = () => {
     setShowRoutineModal(true);
   };
 
+  const handleCancelPendingProject = async (taskId: string) => {
+    try {
+      // Delete the task and its associated approval
+      await supabase.from("task_approvals").delete().eq("task_id", taskId).eq("task_type", "project");
+      await supabase.from("tasks").delete().eq("id", taskId);
+      fetchProjectTasks();
+    } catch (error) {
+      console.error("Error cancelling pending task:", error);
+    }
+  };
+
+  const handleCancelPendingRoutine = async (taskId: string) => {
+    try {
+      await supabase.from("task_approvals").delete().eq("task_id", taskId).eq("task_type", "routine");
+      await supabase.from("routine_tasks").delete().eq("id", taskId);
+      fetchRoutineTasks();
+    } catch (error) {
+      console.error("Error cancelling pending task:", error);
+    }
+  };
+
   const getInitials = (name: string) => {
     return name
       .split(" ")
@@ -283,6 +304,7 @@ const Index = () => {
           ) : mainTab === "projects" ? (
             <KanbanBoard
               tasks={projectTasks}
+              pendingTasks={pendingProjectTasks}
               onTaskClick={handleTaskClick}
               onAddTask={() => {
                 setSelectedTask(null);
@@ -292,10 +314,12 @@ const Index = () => {
               onFiltersChange={setFilters}
               onProgressUpdate={updateTask}
               onDuplicate={handleDuplicateProject}
+              onCancelPending={handleCancelPendingProject}
             />
           ) : (
             <RoutineBoard
               tasks={routineTasks}
+              pendingTasks={pendingRoutineTasks}
               thirdPartyProjectTasks={thirdPartyProjectTasks}
               onTaskClick={handleTaskClick}
               onProjectTaskClick={handleTaskClick}
@@ -308,6 +332,7 @@ const Index = () => {
               onFiltersChange={setFilters}
               onProgressUpdate={updateTaskStatus}
               onDuplicate={handleDuplicateRoutine}
+              onCancelPending={handleCancelPendingRoutine}
             />
           )}
 
