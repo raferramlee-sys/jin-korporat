@@ -1,3 +1,4 @@
+declare const process: { env: Record<string, string | undefined> };
 import { auth, defineMcp } from "@lovable.dev/mcp-js";
 import listMyTasks from "./tools/list-my-tasks";
 import listMyRoutineTasks from "./tools/list-my-routine-tasks";
