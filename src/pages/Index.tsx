@@ -84,6 +84,13 @@ const Index = () => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
       if (session?.user) {
+        // Consume ?next=<same-origin path> so OAuth consent flows return correctly after login.
+        const params = new URLSearchParams(window.location.search);
+        const next = params.get("next");
+        if (next && next.startsWith("/") && !next.startsWith("//")) {
+          window.location.replace(next);
+          return;
+        }
         checkPasswordChangeRequired(session.user.id);
         fetchUserProfile(session.user.id);
       }
@@ -101,6 +108,12 @@ const Index = () => {
         setForcePasswordChange(false);
       } else if (session?.user) {
         setUser(session.user);
+        const params = new URLSearchParams(window.location.search);
+        const next = params.get("next");
+        if (next && next.startsWith("/") && !next.startsWith("//")) {
+          window.location.replace(next);
+          return;
+        }
         checkPasswordChangeRequired(session.user.id);
         fetchUserProfile(session.user.id);
       }
