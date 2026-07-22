@@ -1,0 +1,170 @@
+{
+  "version": 1,
+  "sdk_version": "0.24.0",
+  "path": "/mcp",
+  "auth": {
+    "type": "oauth",
+    "issuer": "https://xqhusdgsymrvybodsrob.supabase.co/auth/v1",
+    "accepted_audiences": [
+      "authenticated"
+    ]
+  },
+  "mcp": {
+    "server": {
+      "name": "jin-korporat-mcp",
+      "version": "0.1.0",
+      "title": "Jin Korporat Core MCP"
+    },
+    "tools": [
+      {
+        "name": "list_my_tasks",
+        "title": "List my project tasks",
+        "description": "List project (Kanban) tasks the signed-in user owns or is assigned to. Filter by status (todo, in_progress, review, done).",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "status": {
+              "description": "Optional status filter.",
+              "type": "string",
+              "enum": [
+                "todo",
+                "in_progress",
+                "review",
+                "done"
+              ]
+            },
+            "limit": {
+              "description": "Max rows (default 50).",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_my_routine_tasks",
+        "title": "List my routine tasks",
+        "description": "List routine (recurring) tasks the signed-in user owns or is assigned to.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "todo",
+                "in_progress",
+                "done"
+              ]
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "get_my_performance",
+        "title": "Get my performance history",
+        "description": "Return the signed-in user's recent monthly performance records (score, allowance, completion stats).",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "limit": {
+              "description": "Number of months (default 6).",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24
+            }
+          }
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "create_task",
+        "title": "Create a project task",
+        "description": "Create a new project (Kanban) task for the signed-in user. Non-admin creations enter pending approval.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "http://json-schema.org/draft-07/schema#",
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Task title."
+            },
+            "description": {
+              "type": "string"
+            },
+            "priority": {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "urgent"
+              ]
+            },
+            "difficulty": {
+              "type": "string",
+              "enum": [
+                "easy",
+                "moderate",
+                "hard",
+                "very_hard"
+              ]
+            },
+            "department": {
+              "type": "string"
+            },
+            "due_date": {
+              "type": "string",
+              "description": "ISO date/time. Due date is mandatory."
+            },
+            "assignees": {
+              "description": "Assignee emails.",
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "email",
+                "pattern": "^(?!\\.)(?!.*\\.\\.)([A-Za-z0-9_'+\\-\\.]*)[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+              }
+            }
+          },
+          "required": [
+            "title",
+            "due_date"
+          ]
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}
